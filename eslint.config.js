@@ -12,7 +12,7 @@ const espree = require("espree");
 const fs = require("fs");
 const path = require("path");
 
-const DOSSIERS_DECOUPES = ["v2/gestion-stages", "v2/admin/formulaires"];
+const DOSSIERS_DECOUPES = ["v2/gestion-stages"];
 
 function nomsDePremierNiveau(fichier) {
   const ast = espree.parse(fs.readFileSync(fichier, "utf8"), { ecmaVersion: "latest" });

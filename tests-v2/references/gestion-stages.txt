@@ -1,0 +1,14 @@
+EN-TÊTE : 2 stage(s) — 0 personnel(s) à l'annuaire
+ACCUEIL : Accueil | Calendrier et liste des stages. | + Créer un stage | ← | Novembre 2026 | →
+ONGLETS : stagiaires, preparation, ingenierie, emargement, satisfaction, cloture
+ONGLET stagiaires : 62 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET preparation : 50 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET ingenierie : 83 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET emargement : 32 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET satisfaction : 30 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET cloture : 22 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+DIFFUSION présente : true
+STAGE 1 : {"dep":"Rhône","form":1,"rec":<EPOCH>}
+SOUS-GROUPES : ["B"]
+CONFIG RECRUTEMENT STAGE 1 : {"masquees":["taille_haut"],"optionnelles":["grade"]} | PARAMETRES_WIDGET inchangée : {"1":{"questions":["fonction","telephone"]}}
+CRÉATION : 1 stage ajouté ; colonnes ignorées : BD_Stages2.Colonne_inexistante
