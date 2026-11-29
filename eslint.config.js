@@ -59,12 +59,14 @@ const PARTAGES = [
   "Geo",
   "GEO_FOND",
   "TableauDeBord",
-  "Normalisation",
   "Onglets",
   "Admin",
   "OngletAcces",
   "OngletPages",
-  "Normalisation",
+  "DocFPGC",
+  "FormulairesDefaut",
+  "NormalisationFPGC",
+  "VERSION_FPGC",
 ];
 
 module.exports = [
@@ -94,6 +96,12 @@ module.exports = [
       "no-unused-vars": ["warn", { vars: "local", args: "none", caughtErrors: "none", ignoreRestSiblings: true }],
     },
   })),
+  {
+    // repris de la v1, aussi chargé par Node dans les tests ; espaces insécables voulus dans ses expressions
+    files: ["v2/commun/normalisation.js"],
+    languageOptions: { globals: { module: "readonly" } },
+    rules: { "no-irregular-whitespace": "off" },
+  },
   {
     files: ["outils/**/*.js", "eslint.config.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "commonjs", globals: globals.node },

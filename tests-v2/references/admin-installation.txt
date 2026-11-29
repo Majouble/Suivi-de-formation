@@ -1,6 +1,6 @@
 VERSION : v2.0.0-alpha.1 (<DATE>)
 PLAN :
-15 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
+18 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
 Tables du socle
 Créer la table Config
 Réglages (Config)
@@ -29,7 +29,7 @@ Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
 Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
 Réglages
 Enregistrer les réglages généraux
-Validité des liens après le stage : 30 jours. Lien de décharge repris de la v1.
+Validité des liens après le stage : 30 jours. Lien de décharge repris de la v1. Adresse du document reprise de la v1.
 Reprendre les numéros de pages de la v1
 recrutement : page 12, stagiaire : page 14, enquete : page 15. Ils servent aux liens calculés par Grist (recrutement, enquête, espace stagiaire).
 Données
@@ -39,6 +39,12 @@ Recopier la configuration de l'enquête dans chaque stage (1 stage)
 Aujourd'hui dans Parametres_widget (« satisfactionConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_enquete : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
 Indiquer l'échelon de 3 comptes
 Compte rattaché à l'académie « National » : échelon National ; les autres : Académique. Les DSDEN se déclarent ensuite à la main (échelon Départemental et départements).
+Créer les formulaires par défaut (recrutement et enquête)
+Questions de la v1, modifiables ensuite dans l'onglet Formulaires sans toucher au code.
+Créer 16 colonnes de questions dans Candidats_du_stage
+Grade_long, Discipline_d_exercice, Date_de_naissance, Lieu_de_naissance, Telephone_portable, Mode_transport, Gare_arrivee, Vehicule_marque_modele_couleur, Vehicule_immatriculation, Date_heure_arrivee, Date_heure_depart, Besoin_hebergement, Regime_alimentaire, Droit_a_limage, Taille_haut_treillis, Taille_pantalon_treillis. Questions des formulaires sans colonne dans ce document : leurs réponses seraient ignorées.
+Créer 3 colonnes de questions dans Enquete_de_satisfaction
+Rythme_adapte, Duree_adaptee, Recommanderiez_vous. Questions des formulaires sans colonne dans ce document : leurs réponses seraient ignorées.
 JOURNAL :
 Dernière application
 ✓ Créer la table Config
@@ -56,6 +62,9 @@ Dernière application
 ✓ Recopier la configuration du recrutement dans chaque stage (1 stage)
 ✓ Recopier la configuration de l'enquête dans chaque stage (1 stage)
 ✓ Indiquer l'échelon de 3 comptes
+✓ Créer les formulaires par défaut (recrutement et enquête)
+✓ Créer 16 colonnes de questions dans Candidats_du_stage
+✓ Créer 3 colonnes de questions dans Enquete_de_satisfaction
 STATUT : Appliqué.
 APRÈS :
 Le document a tout ce que le socle peut installer. 1 point à vérifier ou corriger dans Grist (ci-dessous).
@@ -65,7 +74,7 @@ Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
 Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
 COLONNES V1 DISPARUES : aucune
 TABLES CRÉÉES : Config, Administration, Formulaires
-CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}]]
+CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf","urlDocument":"https://grist.numerique.gouv.fr/o/docs/abc123"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}]]
 COLONNE BD_Stages2.Recrutement_valide : Bool formule
 # Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.
 aujourdhui = NOW(tz="Europe/Paris").date()

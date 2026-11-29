@@ -59,9 +59,10 @@
     tables: {}, // famille → nom réel, quand il diffère du nom par défaut
     joursLienApresStage: 30, // validité des liens d'enquête et des liens personnels après la fin du stage (décision du 30/11)
     lienDecharge: "", // lien du modèle de décharge (ancien réglage dechargeUrl)
+    urlDocument: "", // adresse du document (ancien réglage baseUrlDocument) : liens construits par les pages publiques
   };
 
-  const STATUTS_STAGE = ["Brouillon", "Programmé", "Clôturé", "Annulé"];
+  const STATUTS_STAGE = ["Brouillon", "Clôturé", "Annulé"];
   const STATUTS_CANDIDAT = ["Candidat", "Liste d'attente", "Stagiaire", "Formé", "Non retenu"];
   const ECHELONS = ["National", "Académique", "Départemental"];
 

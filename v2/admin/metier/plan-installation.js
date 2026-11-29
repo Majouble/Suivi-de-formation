@@ -174,11 +174,12 @@
     if (!valeurs.general) {
       const reglagesInitiaux = { ...S.DEFAUTS_GENERAL };
       if (v1.dechargeUrl) reglagesInitiaux.lienDecharge = String(v1.dechargeUrl);
+      if (v1.baseUrlDocument) reglagesInitiaux.urlDocument = String(v1.baseUrlDocument);
       ajouter({
         id: "config-general",
         groupe: "Réglages",
         titre: "Enregistrer les réglages généraux",
-        detail: `Validité des liens après le stage : ${reglagesInitiaux.joursLienApresStage} jours.${v1.dechargeUrl ? " Lien de décharge repris de la v1." : ""}`,
+        detail: `Validité des liens après le stage : ${reglagesInitiaux.joursLienApresStage} jours.${v1.dechargeUrl ? " Lien de décharge repris de la v1." : ""}${v1.baseUrlDocument ? " Adresse du document reprise de la v1." : ""}`,
         configCle: "general",
         configValeur: reglagesInitiaux,
       });
@@ -249,7 +250,70 @@
         ]),
       });
     }
+    // formulaires par défaut (questions de la v1), si la table Formulaires est vide
+    const formulairesPrevus = !!meta[noms.formulaires] || tablesCreees.has("formulaires");
+    if (formulairesPrevus && window.FormulairesDefaut && !(contexte.formulaires || []).length) {
+      const maintenant = Date.now() / 1000;
+      const ligne = (nom, genre, table, questions) => {
+        const contenu = JSON.stringify({ questions });
+        return ["AddRecord", noms.formulaires, null, { Nom: nom, Genre: genre, Table: table, Brouillon: contenu, Publie: contenu, Publie_le: maintenant, Modifie_le: maintenant }];
+      };
+      ajouter({
+        id: "formulaires-defaut",
+        groupe: "Données",
+        titre: "Créer les formulaires par défaut (recrutement et enquête)",
+        detail: "Questions de la v1, modifiables ensuite dans l'onglet Formulaires sans toucher au code.",
+        actions: [
+          ligne("Recrutement (par défaut)", "Recrutement", noms.candidats, window.FormulairesDefaut.recrutement),
+          ligne("Enquête de satisfaction (par défaut)", "Enquête", noms.enquete, window.FormulairesDefaut.enquete),
+        ],
+      });
+    }
+    // colonnes des questions des formulaires publiés (ou par défaut) absentes de la table des réponses : sans elles,
+    // les réponses à ces questions seraient ignorées à l'enregistrement
+    if (window.FormulairesDefaut) {
+      const aVerifier = (contexte.formulaires || []).length
+        ? contexte.formulaires.filter((f) => f.Publie).map((f) => ({ table: f.Table, questions: (safeJSON(f.Publie) || {}).questions || [] }))
+        : formulairesPrevus
+          ? [
+              { table: noms.candidats, questions: window.FormulairesDefaut.recrutement },
+              { table: noms.enquete, questions: window.FormulairesDefaut.enquete },
+            ]
+          : [];
+      const parTable = {};
+      for (const { table, questions } of aVerifier) {
+        if (!meta[table]) continue;
+        for (const c of colonnesQuestions(questions)) {
+          if (meta[table].colonnes[c.col] || (parTable[table] || []).some((x) => x.col === c.col)) continue;
+          (parTable[table] = parTable[table] || []).push(c);
+        }
+      }
+      for (const [table, cols] of Object.entries(parTable))
+        ajouter({
+          id: `questions-${table}`,
+          groupe: "Données",
+          titre: `Créer ${cols.length} colonne${cols.length > 1 ? "s" : ""} de questions dans ${table}`,
+          detail: `${cols.map((c) => c.col).join(", ")}. Questions des formulaires sans colonne dans ce document : leurs réponses seraient ignorées.`,
+          actions: cols.map((c) => ["AddColumn", table, c.col, c.info]),
+        });
+    }
     return { etapes, noms, assoc, tablesCreees: [...tablesCreees] };
+  }
+
+  // Colonnes Grist à prévoir pour une liste de questions : [{ col, info }]
+  function colonnesQuestions(questions) {
+    const sorties = [];
+    for (const q of questions || []) {
+      const cols = q.type === "EtablissementUAI" ? [q.colonneCibleNom, q.colonneCibleUai] : [q.colonneCible];
+      for (const col of cols.filter(Boolean)) {
+        if (sorties.some((x) => x.col === col)) continue;
+        const type = (window.FormulairesDefaut && window.FormulairesDefaut.TYPES[q.type]) || "Text";
+        const info = { type: q.type === "EtablissementUAI" ? "Text" : type, isFormula: false, formula: "" };
+        if (info.type === "Choice" && q.optionsChoix) info.widgetOptions = JSON.stringify({ choices: String(q.optionsChoix).split(";").map((x) => x.trim()).filter(Boolean) });
+        sorties.push({ col, info });
+      }
+    }
+    return sorties;
   }
 
   function safeJSON(texte) {
@@ -277,5 +341,5 @@
     return resultats;
   }
 
-  Object.assign(window.Socle, { planInstallation, appliquer, descriptionColonne, REPRISE_PAGES_V1, MARQUE_FORMULE, safeJSON });
+  Object.assign(window.Socle, { planInstallation, appliquer, descriptionColonne, REPRISE_PAGES_V1, MARQUE_FORMULE, safeJSON, colonnesQuestions });
 })();

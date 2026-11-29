@@ -7,7 +7,7 @@ const MOCK = fs.readFileSync(path.join(__dirname, "mock.js"), "utf8");
 async function ouvrir(browser, chemin, doc, o = {}) {
   const page = await browser.newPage({ viewport: { width: o.largeur || 1200, height: o.hauteur || 800 } });
   page.on("pageerror", (e) => console.log("PAGEERROR", chemin, e.message));
-  page.on("console", (m) => { if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 200)); });
+  page.on("console", (m) => { const t = m.text(); if (m.type() === "error" && !/Failed to fetch|ERR_FAILED|net::/.test(t)) console.log("CONSOLE", t.slice(0, 200)); });
   await page.clock.setSystemTime(new Date(o.date || "2026-11-30T10:00:00+01:00"));
   const corps = `window.__DOC__=${JSON.stringify(doc)};window.__OPTS__=${JSON.stringify(o.opts || {})};window.__TABLE_LIEE__=${JSON.stringify(o.tableLiee || null)};` + MOCK + (o.avant || "");
   await page.route("**/grist-plugin-api.js", (r) => r.fulfill({ contentType: "text/javascript", body: corps }));
@@ -45,3 +45,27 @@ async function installe(browser, doc) {
   return d;
 }
 module.exports.installe = installe;
+// Document installé, règles appliquées (copie du schéma pour les pages publiques)
+async function prepare(browser, doc) {
+  const d = await installe(browser, doc);
+  const page = await ouvrir(browser, "admin/index.html", d);
+  await page.click("nav button[data-onglet=acces]");
+  await page.waitForTimeout(800);
+  await page.click("#btn-appliquer-acces");
+  await page.waitForTimeout(1200);
+  const d2 = await docDe(page);
+  await page.close();
+  return d2;
+}
+// Vue d'un visiteur par lien : seules les lignes données restent dans les tables citées
+function vueVisiteur(doc, filtres) {
+  const d = JSON.parse(JSON.stringify(doc));
+  for (const [table, garder] of Object.entries(filtres)) {
+    const t = d.__data[table];
+    const idx = t.id.map((id, i) => [id, i]).filter(([id, i]) => garder(Object.fromEntries(Object.keys(t).map((c) => [c, t[c][i]])))).map(([, i]) => i);
+    for (const c of Object.keys(t)) t[c] = idx.map((i) => t[c][i]);
+  }
+  return d;
+}
+module.exports.prepare = prepare;
+module.exports.vueVisiteur = vueVisiteur;

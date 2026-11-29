@@ -20,6 +20,7 @@
       stages: await m.lireSiPresente("stages"),
       utilisateurs: await m.lireSiPresente("utilisateurs"),
       references: await m.lireSiPresente("reference"),
+      formulaires: await m.lireSiPresente("formulaires"),
     };
   }
 

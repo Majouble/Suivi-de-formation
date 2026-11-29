@@ -103,3 +103,13 @@ window.grist = { ready(){}, docApi: {
    return { retValues: retours };
  };
 })();
+// ---- Visiteur par lien : pas de lecture des métadonnées ni des tables absentes de __VISIBLES__ ----
+(function(){
+ if (!window.__VISITEUR__) return;
+ const _fetch = grist.docApi.fetchTable;
+ const visibles = window.__VISIBLES__ || null;
+ grist.docApi.fetchTable = async n => {
+   if (n.startsWith('_grist_') || (visibles && !visibles.includes(n))) throw new Error('Blocked by table read access rules');
+   return _fetch(n);
+ };
+})();

@@ -26,6 +26,8 @@
     zone.innerHTML = `<section class="carte"><h2>Réglages généraux</h2>
       <label class="champ"><span>Validité des liens d'enquête et des liens personnels après la fin du stage (jours)</span>
         <input type="number" id="cfg-jours" min="0" max="365" value="${esc(g.joursLienApresStage)}"></label>
+      <label class="champ"><span>Adresse du document (sert aux liens affichés par les pages publiques, ex. lien personnel après une inscription)</span>
+        <input type="text" id="cfg-url" style="width:100%" placeholder="https://grist.numerique.gouv.fr/o/…/doc/…" value="${esc(g.urlDocument || "")}"></label>
       <label class="champ"><span>Lien du modèle de décharge (droit à l'image…)</span>
         <input type="text" id="cfg-decharge" style="width:100%" value="${esc(g.lienDecharge || "")}"></label>
       <p class="aide">Le lien de recrutement d'un stage reste ouvert jusqu'à la date choisie dans le stage (« Recrutement ouvert jusqu'au »), à défaut jusqu'au début du stage.</p>
@@ -39,7 +41,7 @@
     zone.querySelector("#btn-cfg").onclick = async () => {
       const jours = Math.max(0, parseInt(zone.querySelector("#cfg-jours").value, 10) || 0);
       try {
-        await Socle.ecrireConfig("general", { ...g, joursLienApresStage: jours, lienDecharge: zone.querySelector("#cfg-decharge").value.trim() });
+        await Socle.ecrireConfig("general", { ...g, joursLienApresStage: jours, lienDecharge: zone.querySelector("#cfg-decharge").value.trim(), urlDocument: zone.querySelector("#cfg-url").value.trim() });
         // la durée entre dans les formules de validité : mise à jour par le plan d'installation
         const neuf = await Admin.recharger();
         const formules = Socle.planInstallation({ meta: neuf.meta, config: neuf.config }).etapes.filter((e) => e.id.startsWith("formules-"));
