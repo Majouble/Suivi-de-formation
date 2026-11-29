@@ -291,7 +291,7 @@ function renderMessage(title, body) {
 function renderConnexion() {
   const baseUrl = pageUrlFor(paramWidgetRaw('pageIdEspaceStagiaire'));
   const messageConfig = !baseUrl
-    ? '<p class="status-note">Cette page n\'est pas encore configurée (paramètre baseUrlDocument/pageIdEspaceStagiaire manquant dans Parametres_widget). Merci de contacter l\'organisation du stage.</p>'
+    ? '<p class="status-note">Cette page n\'est pas encore configurée (paramètre baseUrlDocument/pageIdEspaceStagiaire manquant : adresse du document ou page non créée (administration, onglets Configuration et Pages)). Merci de contacter l\'organisation du stage.</p>'
     : '';
   return `
     <div class="card">
@@ -320,7 +320,7 @@ function renderReconnexion() {
   const baseUrl = pageUrlFor(paramWidgetRaw('pageIdEspaceStagiaire'));
   const cle = lireCleMemorisee();
   const messageConfig = !baseUrl
-    ? '<p class="status-note">Cette page n\'est pas encore configurée (paramètre baseUrlDocument/pageIdEspaceStagiaire manquant dans Parametres_widget). Merci de contacter l\'organisation du stage.</p>'
+    ? '<p class="status-note">Cette page n\'est pas encore configurée (paramètre baseUrlDocument/pageIdEspaceStagiaire manquant : adresse du document ou page non créée (administration, onglets Configuration et Pages)). Merci de contacter l\'organisation du stage.</p>'
     : '';
   const salutation = state.nomMemorise
     ? ` en tant que <strong>${escapeHtml(state.nomMemorise)}</strong>`

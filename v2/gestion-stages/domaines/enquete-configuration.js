@@ -57,7 +57,7 @@ function renderConfigSatisfaction(stage) {
           <button type="button" class="btn btn-small btn-primary" id="sc-copy" ${link ? '' : 'disabled'}>${ICON_COPY}Copier</button>
         </div>
         <p class="status-note" id="sc-status"></p>
-        ${setupNeedsAttention ? `<p id="sc-setup-warning" class="field-help" style="color:var(--danger);">⚠ Réglages techniques manquants (URL de base du document et/ou numéro de page). Ce n'est plus configurable depuis ce widget : demandez à l'administrateur du document Grist de renseigner les clés <code>baseUrlDocument</code> et <code>pageIdEnqueteSatisfaction</code> directement dans la table « Parametres_widget » (colonnes Cle/Valeur), puis rouvrez ce widget.</p>` : ''}
+        ${setupNeedsAttention ? `<p id="sc-setup-warning" class="field-help" style="color:var(--danger);">⚠ Réglages techniques manquants (URL de base du document et/ou numéro de page). Ce n'est plus configurable depuis ce widget : demandez au propriétaire du document de renseigner l'adresse du document (administration, onglet Configuration) et de créer les pages (onglet Pages).</p>` : ''}
       </div>
 
       <h3 style="margin-top:22px;">Questions de l'enquête</h3>
@@ -77,7 +77,7 @@ function renderConfigSatisfaction(stage) {
         <div class="accordion-body" id="sc-questions-body" hidden>${rowsHtml}</div>
       </div>
       <div class="actions-bar" style="margin-top:16px;"><button type="button" class="btn btn-primary" id="sc-save">Enregistrer la configuration</button></div>
-      <p class="field-help">Ce bouton enregistre la sélection de questions (réglage de contenu). Le numéro de page et l'URL de base du document se configurent désormais directement dans la table « Parametres_widget », par l'administrateur du document Grist — voir l'avertissement en tête de carte si le lien ne se génère pas encore. Ce lien est distinct de celui du recrutement et reste stable une fois généré. Il reste accessible avant même la clôture du stage (voulu) — seule une annulation du stage le ferme. ⚠ Un problème de cloisonnement des clés est en cours de correction côté règles ACL (voir acl-academies.md) : la clé du formulaire de recrutement ne doit pas, elle, donner accès à cette enquête.</p>
+      <p class="field-help">Ce bouton enregistre la sélection de questions (réglage de contenu). Le numéro de page et l'URL de base du document se règlent dans la page d'administration (onglets Configuration et Pages) — voir l'avertissement en tête de carte si le lien ne se génère pas encore. Ce lien est distinct de celui du recrutement et reste stable une fois généré. Il reste accessible avant même la clôture du stage (voulu) — seule une annulation du stage le ferme. ⚠ Un problème de cloisonnement des clés est en cours de correction côté règles ACL (voir acl-academies.md) : la clé du formulaire de recrutement ne doit pas, elle, donner accès à cette enquête.</p>
     </div>
   `;
 }

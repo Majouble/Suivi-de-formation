@@ -181,7 +181,7 @@ function updateFooterLienDonnees() {
       el.removeAttribute('href');
       el.classList.add('app-footer-link-disabled');
       el.setAttribute('aria-disabled', 'true');
-      el.title = 'Page non encore configurée — voir la clé "pageIdDonneesPersonnelles" dans la table Parametres_widget';
+      el.title = 'Page non encore configurée — créer la page depuis l’administration (onglet Pages)';
     }
   } catch (err) {
     console.error('[Accueil de l\'espace Grist] mise à jour du lien "Données personnelles" du pied de page a échoué (sans incidence sur le reste du widget)', err);
@@ -209,7 +209,7 @@ function viewCardHtml(v) {
   const url = urlForVue(v);
   const linkHtml = url
     ? `<a href="${escapeHtml(url)}" target="_top" rel="noopener" class="btn btn-primary" data-vue-link data-vue-titre="${escapeHtml(v.titre)}">Ouvrir</a>`
-    : `<span class="view-card-disabled-link" data-vue-disabled data-vue-titre="${escapeHtml(v.titre)}" title="Page non encore configurée — voir la clé &quot;${escapeHtml(v.pageIdKey)}&quot; dans la table Parametres_widget">Page non encore configurée</span>`;
+    : `<span class="view-card-disabled-link" data-vue-disabled data-vue-titre="${escapeHtml(v.titre)}" title="Page non encore configurée — créer la page depuis l’administration (onglet Pages)">Page non encore configurée</span>`;
   const staffNoteHtml = v.staffNote ? `<p class="view-card-staff-note">${escapeHtml(v.staffNote)}</p>` : '';
   return `
     <div class="card view-card" id="${anchorId}">
@@ -244,7 +244,7 @@ function tocHtml() {
 function render() {
   const doc = state.options.baseUrlDocument || '';
   const warningHtml = !doc
-    ? `<div class="warning-banner" id="warningBaseUrl">⚠ L'URL de base du document (clé <code>baseUrlDocument</code> de la table « Parametres_widget ») n'est pas encore configurée : aucun lien de ce sommaire ne fonctionnera tant qu'elle n'est pas renseignée par l'administrateur du document.</div>`
+    ? `<div class="warning-banner" id="warningBaseUrl">⚠ L'URL de base du document (administration, onglet Configuration, « Adresse du document ») n'est pas encore configurée : aucun lien de ce sommaire ne fonctionnera tant qu'elle n'est pas renseignée par l'administrateur du document.</div>`
     : '';
 
   const sectionsHtml = CATEGORIES.map((cat) => {

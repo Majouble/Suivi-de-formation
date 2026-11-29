@@ -271,7 +271,7 @@ function renderConfigFormulaire(stage) {
           <button type="button" class="btn btn-small btn-primary" id="fc-copy" ${link ? '' : 'disabled'}>${ICON_COPY}Copier</button>
         </div>
         <p class="status-note" id="fc-status"></p>
-        ${setupNeedsAttention ? `<p id="fc-setup-warning" class="field-help" style="color:var(--danger);">⚠ Réglages techniques manquants (URL de base du document et/ou numéros de page). Ce n'est plus configurable depuis ce widget : demandez à l'administrateur du document Grist de renseigner les clés <code>baseUrlDocument</code>, <code>pageIdFormulairePublic</code> et <code>pageIdEspaceStagiaire</code> directement dans la table « Parametres_widget » (colonnes Cle/Valeur), puis rouvrez ce widget.</p>` : ''}
+        ${setupNeedsAttention ? `<p id="fc-setup-warning" class="field-help" style="color:var(--danger);">⚠ Réglages techniques manquants (URL de base du document et/ou numéros de page). Ce n'est plus configurable depuis ce widget : demandez au propriétaire du document de renseigner l'adresse du document (administration, onglet Configuration) et de créer les pages (onglet Pages).</p>` : ''}
       </div>
 
       <h3 style="margin-top:22px;">Questions du formulaire</h3>
@@ -288,7 +288,7 @@ function renderConfigFormulaire(stage) {
       </div>
       ${sectionsHtml}
       <div class="actions-bar" style="margin-top:16px;"><button type="button" class="btn btn-primary" id="fc-save">Enregistrer la configuration</button></div>
-      <p class="field-help">Ce bouton enregistre la sélection de questions et l'URL de décharge ci-dessus (réglages de contenu). Les réglages techniques (URL de base du document, numéros de page) se configurent désormais directement dans la table « Parametres_widget », par l'administrateur du document Grist — voir l'avertissement en tête de carte si le lien ne se génère pas encore. Le lien reste stable une fois généré (même si vous modifiez les questions ensuite) — seule la sélection de questions affichées change, pas l'adresse. La page publique elle-même reste à construire et à héberger séparément ; ce lien n'est fonctionnel qu'une fois cette page en place et les règles ACL de lecture/écriture anonyme posées sur le document (voir acl-academies.md).</p>
+      <p class="field-help">Ce bouton enregistre la sélection de questions et l'URL de décharge ci-dessus (réglages de contenu). Les réglages techniques (URL de base du document, numéros de page) se règlent dans la page d'administration (onglets Configuration et Pages) — voir l'avertissement en tête de carte si le lien ne se génère pas encore. Le lien reste stable une fois généré (même si vous modifiez les questions ensuite) — seule la sélection de questions affichées change, pas l'adresse. La page publique elle-même reste à construire et à héberger séparément ; ce lien n'est fonctionnel qu'une fois cette page en place et les règles ACL de lecture/écriture anonyme posées sur le document (voir acl-academies.md).</p>
     </div>
   `;
 }

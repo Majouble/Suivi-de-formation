@@ -110,7 +110,7 @@ function updateFooterLienDonnees() {
       el.removeAttribute('href');
       el.classList.add('app-footer-link-disabled');
       el.setAttribute('aria-disabled', 'true');
-      el.title = 'Page non encore configurée — voir la clé "pageIdDonneesPersonnelles" dans la table Parametres_widget';
+      el.title = 'Page non encore configurée — créer la page depuis l’administration (onglet Pages)';
     }
   } catch (err) {
     console.error('[Gestion de stage FPGC] mise à jour du lien "Données personnelles" du pied de page a échoué (sans incidence sur le reste du widget)', err);
