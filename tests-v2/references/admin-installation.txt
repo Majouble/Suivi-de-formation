@@ -1,0 +1,117 @@
+VERSION : v2.0.0-alpha.1 (<DATE>)
+PLAN :
+15 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
+Tables du socle
+Créer la table Config
+Réglages (Config)
+Créer la table Administration
+Page d'administration
+Créer la table Formulaires
+Formulaires
+Colonnes du suivi
+Ajouter 3 colonnes à Utilisateurs
+Echelon (Échelon), Departements (Départements (échelon départemental)), Actif
+Ajouter 12 colonnes à BD_Stages2
+Departement_de_formation (Département de formation), Formulaire_recrutement, Formulaire_enquete (Formulaire d'enquête), Config_recrutement (Configuration du recrutement (JSON)), Config_enquete (Configuration de l'enquête (JSON)), Sous_groupes (Sous-groupes (JSON)), Recrutement_jusqu_au (Recrutement ouvert jusqu'au), Enquete_jusqu_au (Enquête ouverte jusqu'au), Recrutement_valide, Enquete_valide, Lien_recrutement, Lien_enquete
+Ajouter 5 colonnes à Candidats_du_stage
+Lien_expire_le (Lien personnel valable jusqu'au (si prolongé)), Lien_valide, Lien_espace (Lien de l'espace stagiaire), Auteur, Cree_le (Créé le)
+Ajouter 1 colonne à Intervenants_du_stage
+Couleur
+Ajouter 1 colonne à Planning_du_stage
+Sous_groupe
+Ajouter 1 colonne à Emargement_du_stage
+Auteur
+Ajouter 1 colonne à Etablissements_education_nationale
+Libelle_nature (Libellé de nature)
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+Réglages
+Enregistrer les réglages généraux
+Validité des liens après le stage : 30 jours. Lien de décharge repris de la v1.
+Reprendre les numéros de pages de la v1
+recrutement : page 12, stagiaire : page 14, enquete : page 15. Ils servent aux liens calculés par Grist (recrutement, enquête, espace stagiaire).
+Données
+Recopier la configuration du recrutement dans chaque stage (1 stage)
+Aujourd'hui dans Parametres_widget (« formulaireConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_recrutement : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
+Recopier la configuration de l'enquête dans chaque stage (1 stage)
+Aujourd'hui dans Parametres_widget (« satisfactionConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_enquete : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
+Indiquer l'échelon de 3 comptes
+Compte rattaché à l'académie « National » : échelon National ; les autres : Académique. Les DSDEN se déclarent ensuite à la main (échelon Départemental et départements).
+JOURNAL :
+Dernière application
+✓ Créer la table Config
+✓ Créer la table Administration
+✓ Créer la table Formulaires
+✓ Ajouter 3 colonnes à Utilisateurs
+✓ Ajouter 12 colonnes à BD_Stages2
+✓ Ajouter 5 colonnes à Candidats_du_stage
+✓ Ajouter 1 colonne à Intervenants_du_stage
+✓ Ajouter 1 colonne à Planning_du_stage
+✓ Ajouter 1 colonne à Emargement_du_stage
+✓ Ajouter 1 colonne à Etablissements_education_nationale
+✓ Enregistrer les réglages généraux
+✓ Reprendre les numéros de pages de la v1
+✓ Recopier la configuration du recrutement dans chaque stage (1 stage)
+✓ Recopier la configuration de l'enquête dans chaque stage (1 stage)
+✓ Indiquer l'échelon de 3 comptes
+STATUT : Appliqué.
+APRÈS :
+Le document a tout ce que le socle peut installer. 1 point à vérifier ou corriger dans Grist (ci-dessous).
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+COLONNES V1 DISPARUES : aucune
+TABLES CRÉÉES : Config, Administration, Formulaires
+CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}]]
+COLONNE BD_Stages2.Recrutement_valide : Bool formule
+# Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.
+aujourdhui = NOW(tz="Europe/Paris").date()
+fin = $Recrutement_jusqu_au
+if not fin and $Date_de_debut_de_session:
+  fin = $Date_de_debut_de_session.date()
+return bool($UUID) and $Statut_du_stage not in ('Clôturé', 'Annulé') and (not fin or aujourdhui <= fin)
+COLONNE BD_Stages2.Lien_recrutement : Text formule
+# Lien recrutement. Socle FPGC v2.
+if not $UUID:
+  return None
+return SELF_HYPERLINK(page=12, LinkKey_UUID=$UUID)
+COLONNE Candidats_du_stage.Lien_valide : Bool formule
+# Lien personnel du stagiaire utilisable (lu par les règles d'accès). Socle FPGC v2.
+aujourdhui = NOW(tz="Europe/Paris").date()
+fin = $Lien_expire_le
+if not fin and $Stage and $Stage.Date_de_fin_de_session:
+  fin = DATEADD($Stage.Date_de_fin_de_session.date(), days=30)
+return bool($UUID_personnel) and (not fin or aujourdhui <= fin)
+COLONNE Candidats_du_stage.Lien_espace : Text formule
+# Lien stagiaire. Socle FPGC v2.
+if not $UUID_personnel:
+  return None
+return SELF_HYPERLINK(page=14, LinkKey_CandidatUUID=$UUID_personnel)
+COLONNE Candidats_du_stage.Auteur : Text donnée
+if user.IsLoggedIn and user.Email and user.Email != 'anon@getgrist.com':
+  return user.Email
+lk = user.LinkKey
+if lk.CandidatUUID:
+  return 'Stagiaire (lien personnel)'
+if lk.UUID:
+  return 'Candidat (lien de recrutement)'
+if lk.SatisfactionUUID:
+  return 'Enquête (lien)'
+return 'Inconnu'
+COLONNE Utilisateurs.Echelon : Choice donnée
+
+STAGES (config recopiée) : [[1,"{\"questions\":[\"fonction\",\"telephone\"]}","{\"modules\":true}"],[2,null,null]]
+UTILISATEURS : [["lyon@ac-lyon.fr","Académique",true],["dijon@ac-dijon.fr","Académique",true],["national@education.gouv.fr","National",true]]
+PARAMETRES_WIDGET intacte : 7 lignes
+SECONDE INSTALLATION :
+Le document a tout ce que le socle peut installer. 1 point à vérifier ou corriger dans Grist (ci-dessous).
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+BOUTON APPLIQUER désactivé : true
+PAGE ADMIN : Page « ⚙ Administration » créée. Ouvrez-la depuis la liste des pages.
+SECTION ADMIN : [[102,"https://majouble.github.io/Suivi-de-formation/v2/admin/","Administration"]]

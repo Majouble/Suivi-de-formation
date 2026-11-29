@@ -1,0 +1,7 @@
+# Journal des versions — Suivi FPGC v2
+
+## 2.0.0-alpha.1 (30/11/2026) — socle, installation, accès
+
+- Lot 0 : dossier `v2/` ; socle commun de PRISME 2.63.0-alpha.1 copié à version figée (`outils.js`, `donnees.js`, `theme.js`, `tableur.js`, `references.js`, `menu-deroulant.js`, `geo.js`, `geo-fond.js`, conditions d'affichage, schéma public) ; ESLint, Prettier, `versionner.js`, `publier-prod-v2.sh`, `revenir-prod-v2.sh` ; tests Playwright sur faux Grist (`tests-v2/`).
+- Lot 1 : `commun/socle.js` (contrat FPGC : tables, colonnes attendues aux noms du v17, liens, Config, modèle qui traduit les noms et ignore les colonnes absentes à l'écriture) ; administration, onglet Installation (plan d'installation : tables du socle, colonnes manquantes, formules de validité des liens et liens calculés par `SELF_HYPERLINK`, reprise de `Parametres_widget` dans `Config`, configuration des formulaires recopiée dans chaque stage, échelon des comptes ; types différents signalés, jamais convertis) ; page d'administration protégée ; noms des tables et association des colonnes ; onglet Configuration (réglages généraux, export et import).
+- Lot 2 : onglet Accès (règles de la v1 reprises de `gestion-acces.js`, plus liens à échéance, échelon départemental, tables `Config`, `Formulaires`, `Administration`) ; sauvegarde dans `Config › acces`, restauration ; réapplication automatique quand les règles posées par le socle ne correspondent plus ; onglet Pages (création des pages des widgets, numéros dans `Config › pages`).

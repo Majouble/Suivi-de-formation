@@ -1,0 +1,55 @@
+/* Suivi FPGC v2 — administration : compléments propres à la page (les styles communs sont dans commun/fpgc.css). */
+.ligne-etape {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.ligne-etape input {
+  margin-top: 3px;
+}
+.ligne-etape .manuel {
+  color: var(--attention);
+  font-weight: 700;
+  width: 16px;
+  text-align: center;
+}
+.grille-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 16px;
+}
+.regles-table {
+  margin: 10px 0;
+  border: 1px solid var(--trait);
+}
+.regles-table summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.regles-table summary .badge {
+  margin-left: 8px;
+}
+.regles-table table {
+  margin: 0;
+}
+.regles-table td:first-child {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-word;
+}
+.verif li {
+  margin: 4px 0;
+}
+.verif .ok::before {
+  content: "✓ ";
+  color: var(--ok);
+}
+.verif .alerte::before {
+  content: "✗ ";
+  color: var(--alerte);
+}
+.verif .attention::before {
+  content: "! ";
+  color: var(--attention);
+}

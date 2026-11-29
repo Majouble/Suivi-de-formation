@@ -1,0 +1,7 @@
+{
+  "name": "suivi-fpgc-tests-v2",
+  "private": true,
+  "description": "Scénarios Playwright des widgets v2 (faux Grist en mémoire)",
+  "scripts": { "suite": "node verifier.js" },
+  "dependencies": { "playwright": "1.63.0" }
+}

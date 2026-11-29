@@ -1,0 +1,585 @@
+/* =====================================================================
+   Suivi FPGC v2 — socle commun des widgets : le contrat entre le document Grist et les widgets
+   ---------------------------------------------------------------------
+   Structure reprise de PRISME (commun/socle.js, 2.63.0-alpha.1), contenu propre au suivi de formation.
+   Il fixe :
+   - les tables du socle (nom par défaut = nom du document v17, modifiable par la clé « general » de Config) ;
+   - les colonnes attendues par les widgets, avec leur type et, pour celles que l'installation peut créer, leur
+     formule. Le nom canonique d'une colonne est son nom dans le document v17 : un widget écrit Intitule ou
+     Date_de_debut_de_session, le socle le traduit vers la colonne réelle (association de la clé « roles » de Config,
+     sinon nom canonique) ;
+   - les clés des liens (recrutement, enquête, espace stagiaire) et les échelons (national, académique, départemental) ;
+   - la lecture et l'écriture de la table Config ;
+   - le modèle : lecture d'une table en lignes aux noms canoniques, actions d'écriture traduites, colonnes absentes
+     ignorées à l'écriture (plus de « KeyError » quand le document n'a pas encore une colonne).
+   Chargé par chaque page, après commun/outils.js et commun/donnees.js, avant commun/metier/.
+
+   Définit (window.Socle) : VERSION, TABLE_CONFIG, TABLE_ADMIN, TABLE_FORMULAIRES, DEFAUTS_GENERAL, TABLES, COLONNES,
+     LIENS, ECHELONS, STATUTS_STAGE, STATUTS_CANDIDAT, json, typeBase, cibleRef, lireMeta, lireConfig, general,
+     actionConfig, ecrireConfig, nomsTables, associations, ouvrir, formuleAuteur, enLignes.
+   Utilise : Donnees (lecture et écriture du document).
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  const VERSION = "2.0.0-alpha.1 (30/11/2026)";
+
+  /* ---------- version publiée (repris de PRISME) ----------
+     GitHub Pages laisse les navigateurs garder chaque fichier 10 minutes. Au chargement, la page lit version.json sans
+     cache ; si une autre version est publiée, elle se recharge une fois avec ?v=<version>. */
+  (function verifierVersion() {
+    try {
+      const script = document.currentScript;
+      if (!script || !script.src || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+      fetch(new URL("../version.json", script.src).href, { cache: "no-store" })
+        .then((reponse) => (reponse.ok ? reponse.json() : null))
+        .then((j) => {
+          if (!j || !j.version || j.version === VERSION) return;
+          const num = String(j.version).split(" ")[0],
+            parametres = new URLSearchParams(location.search);
+          if (parametres.get("v") === num) return;
+          parametres.set("v", num);
+          location.replace(`${location.pathname}?${parametres}${location.hash}`);
+        })
+        .catch(() => {});
+    } catch (_) {
+      /* pas de vérification */
+    }
+  })();
+
+  const TABLE_CONFIG = "Config"; // seul nom fixe : c'est là qu'on lit les autres
+  const TABLE_ADMIN = "Administration"; // table vide qui porte la page d'administration (propriétaires)
+  const TABLE_FORMULAIRES = "Formulaires";
+
+  const json = (objet) => JSON.stringify(objet);
+  const typeBase = (type) => String(type || "").split(":")[0];
+  const cibleRef = (type) => (/^Ref(List)?:/.test(type || "") ? type.slice(type.indexOf(":") + 1) : null);
+
+  const DEFAUTS_GENERAL = {
+    tables: {}, // famille → nom réel, quand il diffère du nom par défaut
+    joursLienApresStage: 30, // validité des liens d'enquête et des liens personnels après la fin du stage (décision du 30/11)
+    lienDecharge: "", // lien du modèle de décharge (ancien réglage dechargeUrl)
+  };
+
+  const STATUTS_STAGE = ["Brouillon", "Programmé", "Clôturé", "Annulé"];
+  const STATUTS_CANDIDAT = ["Candidat", "Liste d'attente", "Stagiaire", "Formé", "Non retenu"];
+  const ECHELONS = ["National", "Académique", "Départemental"];
+
+  /* ---------- Tables du socle ----------
+     famille → { nom (par défaut), libelle, creer (l'installation peut la créer dans un document vierge) }. */
+  const TABLES = {
+    config: { nom: TABLE_CONFIG, libelle: "Réglages (Config)", technique: true },
+    administration: { nom: TABLE_ADMIN, libelle: "Page d'administration", technique: true },
+    formulaires: { nom: TABLE_FORMULAIRES, libelle: "Formulaires", technique: true },
+    reference: { nom: "Reference", libelle: "Référentiel (académies, niveaux)" },
+    utilisateurs: { nom: "Utilisateurs", libelle: "Personnel (comptes Grist)" },
+    stages: { nom: "BD_Stages2", libelle: "Stages" },
+    candidats: { nom: "Candidats_du_stage", libelle: "Candidatures" },
+    intervenants: { nom: "Intervenants_du_stage", libelle: "Formateurs et intervenants" },
+    planning: { nom: "Planning_du_stage", libelle: "Planning des stages" },
+    emargement: { nom: "Emargement_du_stage", libelle: "Émargement" },
+    logistique: { nom: "Administration_et_logistique", libelle: "Logistique et coûts" },
+    enquete: { nom: "Enquete_de_satisfaction", libelle: "Enquête de satisfaction" },
+    notesModules: { nom: "Satisfaction_modules", libelle: "Notes par module" },
+    annuaire: { nom: "Annuaire_FPGC", libelle: "Annuaire des personnels formés" },
+    modules: { nom: "Modules_de_formation", libelle: "Bibliothèque de modules" },
+    etablissements: { nom: "Etablissements_education_nationale", libelle: "Établissements (annuaire de l'éducation)" },
+    objectifs: { nom: "Objectifs_previsionnels", libelle: "Objectifs prévisionnels" },
+    ciblesFonction: { nom: "Cibles_fonction_overrides", libelle: "Cibles par fonction" },
+  };
+
+  /* ---------- Colonnes attendues ----------
+     Une colonne : { id (nom canonique), type, formule (colonne formule), init (formule d'initialisation),
+     choix (liste de choix), creer (l'installation propose de la créer si elle manque), libelle }.
+     Types : « Ref:@famille » désigne la table réelle de la famille. Seules les colonnes « creer » sont proposées par
+     l'installation ; les autres existent dans le document v17 et sont seulement vérifiées. */
+  const C = (id, type, options = {}) => ({ id, type, ...options });
+  const COLONNES = {
+    config: [C("Cle", "Text", { creer: true }), C("Valeur", "Text", { creer: true }), C("Modifie_le", "DateTime:Europe/Paris", { creer: true })],
+    administration: [],
+    formulaires: [
+      C("Nom", "Text", { creer: true }),
+      C("Genre", "Choice", { creer: true, choix: ["Recrutement", "Enquête"] }),
+      C("Table", "Text", { creer: true }),
+      C("Brouillon", "Text", { creer: true }),
+      C("Publie", "Text", { creer: true }),
+      C("Publie_le", "DateTime:Europe/Paris", { creer: true }),
+      C("Modifie_le", "DateTime:Europe/Paris", { creer: true }),
+    ],
+    reference: [C("Academie", "Text"), C("Code_academique", "Text"), C("Departements", "Any"), C("Niveau_du_stage", "Choice")],
+    utilisateurs: [
+      C("Email", "Text"),
+      C("Nom", "Text"),
+      C("Academie", "Ref:@reference"),
+      C("Echelon", "Choice", { creer: true, choix: ECHELONS, libelle: "Échelon" }),
+      C("Departements", "ChoiceList", { creer: true, libelle: "Départements (échelon départemental)" }),
+      C("Actif", "Bool", { creer: true, init: "True" }),
+    ],
+    stages: [
+      C("Reference_de_stage", "Text"),
+      C("Intitule", "Text", { creer: true, libelle: "Intitulé" }),
+      C("Description", "Text", { creer: true }),
+      C("Date_de_debut_de_session", "DateTime:Europe/Paris"),
+      C("Date_de_fin_de_session", "DateTime:Europe/Paris"),
+      C("Academie_de_formation", "Ref:@reference"),
+      C("Departement_de_formation", "Choice", { creer: true, libelle: "Département de formation" }),
+      C("Niveau_du_stage", "Ref:@reference"),
+      C("Statut_du_stage", "Choice", { choix: STATUTS_STAGE }),
+      C("Effectif_theorique", "Int", { creer: true, libelle: "Effectif théorique" }),
+      C("Public_cible", "Choice", { creer: true, choix: ["Cadres intermédiaires", "Directeurs d'école", "Mixte"] }),
+      C("Internat", "Bool"),
+      C("Stage_modele_source", "Ref:@stages", { creer: true }),
+      C("UUID", "Text", { creer: true, init: "UUID()", libelle: "Clé du lien de recrutement" }),
+      C("Satisfaction_UUID", "Text", { creer: true, init: "UUID()", libelle: "Clé du lien d'enquête" }),
+      C("Formulaire_URL", "Text"), // v1 : lien écrit par le widget (gardé jusqu'à la bascule)
+      C("Satisfaction_URL", "Text"), // v1
+      C("Formulaire_recrutement", "Ref:@formulaires", { creer: true }),
+      C("Formulaire_enquete", "Ref:@formulaires", { creer: true, libelle: "Formulaire d'enquête" }),
+      C("Config_recrutement", "Text", { creer: true, libelle: "Configuration du recrutement (JSON)" }),
+      C("Config_enquete", "Text", { creer: true, libelle: "Configuration de l'enquête (JSON)" }),
+      C("Sous_groupes", "Text", { creer: true, libelle: "Sous-groupes (JSON)" }),
+      C("Recrutement_jusqu_au", "Date", { creer: true, libelle: "Recrutement ouvert jusqu'au" }),
+      C("Enquete_jusqu_au", "Date", { creer: true, libelle: "Enquête ouverte jusqu'au" }),
+      C("Recrutement_valide", "Bool", { creer: true, formule: "@formuleRecrutementValide" }),
+      C("Enquete_valide", "Bool", { creer: true, formule: "@formuleEnqueteValide" }),
+      C("Lien_recrutement", "Text", { creer: true, formule: "@lien:recrutement" }),
+      C("Lien_enquete", "Text", { creer: true, formule: "@lien:enquete" }),
+    ],
+    candidats: [
+      C("Stage", "Ref:@stages"),
+      C("Nom", "Text"),
+      C("Prenom", "Text"),
+      C("Mel", "Text"),
+      C("Statut", "Choice", { choix: STATUTS_CANDIDAT }),
+      C("Sous_groupe", "Text", { creer: true }),
+      C("Fonction", "Text"),
+      C("Academie_d_affectation", "Text"),
+      C("UAI_etablissement_d_affectation", "Text"),
+      C("Nom_etablissement_d_affectation", "Text"),
+      C("UUID_personnel", "Text", { creer: true, libelle: "Clé du lien personnel" }),
+      C("Lien_personnel", "Text"), // v1
+      C("Lien_expire_le", "Date", { creer: true, libelle: "Lien personnel valable jusqu'au (si prolongé)" }),
+      C("Lien_valide", "Bool", { creer: true, formule: "@formuleLienPersonnelValide" }),
+      C("Lien_espace", "Text", { creer: true, formule: "@lien:stagiaire", libelle: "Lien de l'espace stagiaire" }),
+      C("Auteur", "Text", { creer: true, init: "@formuleAuteur" }),
+      C("Cree_le", "DateTime:Europe/Paris", { creer: true, init: "NOW()", libelle: "Créé le" }),
+    ],
+    intervenants: [
+      C("Stage", "Ref:@stages"),
+      C("Nom", "Text"),
+      C("Contact", "Text"),
+      C("Role_specialite", "Text"),
+      C("Organisme", "Text"),
+      C("Type", "Choice", { choix: ["Formateur", "Intervenant"] }),
+      C("Sous_groupe", "Text"),
+      C("Confirme", "Bool"),
+      C("Couleur", "Text", { creer: true }),
+    ],
+    planning: [
+      C("Stage", "Ref:@stages"),
+      C("Jour", "Date"),
+      C("Heure_de_debut", "Text"),
+      C("Duree", "Numeric"),
+      C("Titre", "Text"),
+      C("Modalite", "Text"),
+      C("Intervenant", "Ref:@intervenants"),
+      C("Sous_groupe", "Text", { creer: true }),
+    ],
+    emargement: [
+      C("Stage", "Ref:@stages"),
+      C("Candidat", "Ref:@candidats"),
+      C("Date", "Date"),
+      C("Demi_journee", "Choice"),
+      C("Present", "Bool"),
+      C("Auteur", "Text", { creer: true, init: "@formuleAuteur" }),
+    ],
+    logistique: [
+      C("Reference_de_stage", "Ref:@stages"),
+      C("Lieu", "Text"),
+      C("Nombre_de_personnes_hebergees", "Numeric"),
+      C("Nombre_de_personnes_restaurees", "Numeric"),
+      C("Cout_hebergement", "Numeric"),
+      C("Cout_restauration", "Numeric"),
+      C("Cout_transport", "Numeric"),
+      C("Cout_total", "Numeric"),
+    ],
+    enquete: [C("Stage", "Ref:@stages"), C("Date_de_reponse", "DateTime:Europe/Paris"), C("Note_globale", "Numeric")],
+    notesModules: [C("Enquete", "Ref:@enquete"), C("Titre_module", "Text"), C("Reponse", "Any")],
+    annuaire: [
+      C("Nom", "Text"),
+      C("Prenom", "Text"),
+      C("Mel", "Text"),
+      C("Academie_d_affectation", "Ref:@reference"),
+      C("References_de_stage", "Text"),
+      C("UAI_etablissement_d_affectation", "Text"),
+    ],
+    modules: [C("Titre", "Text"), C("Niveau", "Any"), C("Type", "Choice"), C("Ordre", "Int")],
+    etablissements: [
+      C("UAI_etablissement", "Text"),
+      C("Nom_etablissement", "Text"),
+      C("Type_etablissement", "Text"),
+      C("Libelle_nature", "Text", { creer: true, libelle: "Libellé de nature" }),
+      C("Libelle_departement", "Text"),
+      C("Academie", "Any"),
+      C("Latitude", "Numeric"),
+      C("Longitude", "Numeric"),
+    ],
+    objectifs: [C("Academie", "Ref:@reference"), C("Annee", "Int")],
+    ciblesFonction: [],
+  };
+
+  /* ---------- Liens ----------
+     Clé de lien Grist : paramètre d'URL « <param>_=<clé> » (user.LinkKey.<param> dans les règles d'accès).
+     Les noms des paramètres sont ceux de la v1 (règles en place, liens déjà diffusés). */
+  const LIENS = {
+    recrutement: { famille: "stages", param: "UUID", cle: "UUID", valide: "Recrutement_valide", page: "recrutement" },
+    enquete: { famille: "stages", param: "SatisfactionUUID", cle: "Satisfaction_UUID", valide: "Enquete_valide", page: "enquete" },
+    stagiaire: { famille: "candidats", param: "CandidatUUID", cle: "UUID_personnel", valide: "Lien_valide", page: "stagiaire" },
+  };
+
+  /* ---------- Formules ---------- */
+  // Auteur d'une ligne (formule d'initialisation) : adresse du compte Grist, sinon la nature du lien utilisé.
+  const formuleAuteur = () =>
+    [
+      "if user.IsLoggedIn and user.Email and user.Email != 'anon@getgrist.com':",
+      "  return user.Email",
+      "lk = user.LinkKey",
+      `if lk.${LIENS.stagiaire.param}:`,
+      "  return 'Stagiaire (lien personnel)'",
+      `if lk.${LIENS.recrutement.param}:`,
+      "  return 'Candidat (lien de recrutement)'",
+      `if lk.${LIENS.enquete.param}:`,
+      "  return 'Enquête (lien)'",
+      "return 'Inconnu'",
+    ].join("\n");
+
+  // Validité des liens (décision du 30/11) : recrutement jusqu'à la date choisie (à défaut, jusqu'au début du stage) ;
+  // enquête et lien personnel jusqu'à la fin du stage + N jours (N = joursLienApresStage), sauf prolongation.
+  // Grist recalcule NOW() environ toutes les heures.
+  // Les colonnes DateTime:Europe/Paris rendent des dates à l'heure de Paris : .date() donne le jour calendaire.
+  const jourParis = (expr) => `${expr}.date()`;
+  const enTete = 'aujourdhui = NOW(tz="Europe/Paris").date()';
+  const FORMULES = {
+    formuleRecrutementValide: () =>
+      [
+        "# Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.",
+        enTete,
+        "fin = $Recrutement_jusqu_au",
+        "if not fin and $Date_de_debut_de_session:",
+        `  fin = ${jourParis("$Date_de_debut_de_session")}`,
+        "return bool($UUID) and $Statut_du_stage not in ('Clôturé', 'Annulé') and (not fin or aujourdhui <= fin)",
+      ].join("\n"),
+    formuleEnqueteValide: (general) =>
+      [
+        "# Lien d'enquête utilisable (lu par les règles d'accès). Socle FPGC v2.",
+        enTete,
+        "fin = $Enquete_jusqu_au",
+        "if not fin and $Date_de_fin_de_session:",
+        `  fin = DATEADD(${jourParis("$Date_de_fin_de_session")}, days=${Number(general.joursLienApresStage) || 30})`,
+        "return bool($Satisfaction_UUID) and $Statut_du_stage != 'Annulé' and (not fin or aujourdhui <= fin)",
+      ].join("\n"),
+    formuleLienPersonnelValide: (general) =>
+      [
+        "# Lien personnel du stagiaire utilisable (lu par les règles d'accès). Socle FPGC v2.",
+        enTete,
+        "fin = $Lien_expire_le",
+        "if not fin and $Stage and $Stage.Date_de_fin_de_session:",
+        `  fin = DATEADD(${jourParis("$Stage.Date_de_fin_de_session")}, days=${Number(general.joursLienApresStage) || 30})`,
+        "return bool($UUID_personnel) and (not fin or aujourdhui <= fin)",
+      ].join("\n"),
+    formuleAuteur,
+  };
+  // Lien d'une page avec sa clé : SELF_HYPERLINK, calculé par Grist (plus de « baseUrlDocument » à saisir).
+  // page : numéro de la page dans le document (clé « pages » de Config) ; sans page connue, la colonne reste vide.
+  function formuleLien(nature, pages) {
+    const lien = LIENS[nature],
+      page = pages && pages[lien.page];
+    if (!page) return `# Lien ${nature}. Socle FPGC v2. Page « ${lien.page} » pas encore créée (onglet Pages de l'administration).\nreturn None`;
+    return `# Lien ${nature}. Socle FPGC v2.\nif not $${lien.cle}:\n  return None\nreturn SELF_HYPERLINK(page=${Number(page)}, LinkKey_${lien.param}=$${lien.cle})`;
+  }
+  // Formule effective d'une colonne attendue (ou chaîne vide), noms canoniques remplacés par les colonnes réelles
+  function formuleDe(texte, contexte) {
+    if (!texte) return "";
+    if (texte.startsWith("@lien:")) return formuleLien(texte.slice(6), contexte.pages);
+    if (texte.startsWith("@")) return FORMULES[texte.slice(1)](contexte.general || DEFAUTS_GENERAL);
+    return texte;
+  }
+
+  /* ---------- Lecture des métadonnées Grist (repris de PRISME) ---------- */
+  async function lireMeta() {
+    const [tablesGrist, colonnesGrist] = await Promise.all([
+      Donnees.lire("_grist_Tables"),
+      Donnees.lire("_grist_Tables_column"),
+    ]);
+    const tableParId = {},
+      tables = {};
+    tablesGrist.id.forEach((idTable, i) => {
+      const tableId = tablesGrist.tableId[i];
+      if (!tableId || tableId.startsWith("GristHidden")) return;
+      tableParId[idTable] = tableId;
+      tables[tableId] = { ref: idTable, tableId, colonnes: {} };
+    });
+    colonnesGrist.id.forEach((idColonne, i) => {
+      const tableId = tableParId[colonnesGrist.parentId[i]],
+        colId = colonnesGrist.colId[i];
+      if (!tableId || !colId || colId === "manualSort" || colId.startsWith("gristHelper")) return;
+      tables[tableId].colonnes[colId] = {
+        ref: idColonne,
+        colId,
+        type: colonnesGrist.type[i],
+        label: (colonnesGrist.label && colonnesGrist.label[i]) || colId,
+        isFormula: !!colonnesGrist.isFormula[i],
+        formula: colonnesGrist.formula[i] || "",
+        widgetOptions: (colonnesGrist.widgetOptions && colonnesGrist.widgetOptions[i]) || "",
+      };
+    });
+    return tables;
+  }
+
+  /* ---------- Config (repris de PRISME) ---------- */
+  // null si la table Config n'existe pas ; sinon { valeurs: {clé: objet}, ids: {clé: id de ligne}, erreurs: [] }
+  async function lireConfig(meta) {
+    if (meta && !meta[TABLE_CONFIG]) return null;
+    const table = await Donnees.lireSiPresente(TABLE_CONFIG);
+    if (!table) return null;
+    const config = { valeurs: {}, ids: {}, erreurs: [] };
+    (table.id || []).forEach((id, i) => {
+      const cle = String((table.Cle || [])[i] || "").trim();
+      if (!cle) return;
+      const brut = (table.Valeur || [])[i];
+      config.ids[cle] = id;
+      try {
+        config.valeurs[cle] = brut ? JSON.parse(brut) : null;
+      } catch (erreur) {
+        config.erreurs.push(`La valeur de la clé « ${cle} » n'est pas un JSON valide : ${erreur.message}`);
+      }
+    });
+    return config;
+  }
+  function general(config) {
+    return { ...DEFAUTS_GENERAL, ...((config && config.valeurs && config.valeurs.general) || {}) };
+  }
+  const maintenant = () => Date.now() / 1000;
+  function actionConfig(config, cle, valeur) {
+    const fields = { Valeur: JSON.stringify(valeur, null, 2), Modifie_le: maintenant() };
+    const id = config && config.ids[cle];
+    return id ? ["UpdateRecord", TABLE_CONFIG, id, fields] : ["AddRecord", TABLE_CONFIG, null, { Cle: cle, ...fields }];
+  }
+  async function ecrireConfig(cle, valeur) {
+    const config = await lireConfig();
+    if (!config) throw new Error("La table Config n'existe pas : lancez d'abord l'installation (page d'administration).");
+    await Donnees.ecrire([actionConfig(config, cle, valeur)]);
+  }
+
+  /* ---------- Noms réels des tables et des colonnes ---------- */
+  function nomsTables(reglagesGeneraux) {
+    const noms = {};
+    for (const [famille, t] of Object.entries(TABLES))
+      noms[famille] = (!t.technique && reglagesGeneraux.tables && reglagesGeneraux.tables[famille]) || t.nom;
+    return noms;
+  }
+  // Type attendu d'une colonne, références résolues vers les tables réelles
+  const typeAttendu = (definition, noms) => definition.type.replace(/@(\w+)/, (_, f) => noms[f] || f);
+  // Types compatibles : même type de base (Ref:X = Ref:X ; Numeric accepte Int ; Any accepte tout)
+  function typeCompatible(reel, attendu) {
+    if (!reel || attendu === "Any") return true;
+    const a = typeBase(attendu),
+      r = typeBase(reel);
+    if (a === "Ref" || a === "RefList") return reel === attendu;
+    if (a === "Numeric") return r === "Numeric" || r === "Int";
+    if (a === "DateTime" || a === "Date") return r === "DateTime" || r === "Date";
+    if (a === "Choice" || a === "Text") return r === "Choice" || r === "Text";
+    return a === r || r === "Any";
+  }
+  /* Pour chaque famille, colonne réelle associée à chaque colonne attendue :
+     { famille: { canonique: { col, ecart? } } } ; col null si la colonne manque.
+     Ordre : association de la clé « roles » de Config, puis nom canonique. Un type différent est signalé (ecart),
+     la colonne reste associée : c'est à l'administrateur de la convertir dans Grist. */
+  function associations(meta, config) {
+    const reglages = general(config),
+      noms = nomsTables(reglages),
+      roles = (config && config.valeurs && config.valeurs.roles) || {},
+      resultat = {};
+    for (const [famille, definitions] of Object.entries(COLONNES)) {
+      const tableMeta = meta[noms[famille]],
+        assoc = (resultat[famille] = {});
+      for (const definition of definitions) {
+        const choisie = roles[famille] && roles[famille][definition.id];
+        const colId = tableMeta && [choisie, definition.id].find((c) => c && tableMeta.colonnes[c]);
+        if (!colId) {
+          assoc[definition.id] = { col: null };
+          continue;
+        }
+        const attendu = typeAttendu(definition, noms),
+          reel = tableMeta.colonnes[colId].type;
+        assoc[definition.id] = typeCompatible(reel, attendu) ? { col: colId } : { col: colId, ecart: `${reel} au lieu de ${attendu}` };
+      }
+    }
+    return resultat;
+  }
+
+  // Table en colonnes (format fetchTable) → tableau de lignes { id, colonne: valeur }
+  function enLignes(table) {
+    if (!table || !table.id) return [];
+    const cols = Object.keys(table).filter((c) => c !== "id");
+    return table.id.map((id, i) => {
+      const ligne = { id };
+      for (const c of cols) ligne[c] = table[c][i];
+      return ligne;
+    });
+  }
+
+  /* ---------- Modèle ----------
+     const m = await Socle.ouvrir();
+       m.meta, m.config, m.general, m.noms (famille → table réelle), m.assoc
+       m.table(famille)               nom réel de la table (ou null si absente du document)
+       m.col(famille, canonique)      nom réel de la colonne (ou null)
+       m.a(famille, canonique)        la colonne existe
+       await m.lire(famille)          lignes aux noms canoniques ({ id, Intitule, … } ; les autres colonnes gardent leur nom)
+       await m.lireSiPresente(famille) même chose, ou [] si la table n'existe pas ou n'est pas lisible
+       m.ajouter(famille, champs)     action AddRecord (noms canoniques traduits, colonnes absentes ou formules ignorées)
+       m.modifier(famille, id, champs) action UpdateRecord (idem)
+       m.supprimer(famille, id)       action RemoveRecord
+       await m.ecrire(actions)        Donnees.ecrire ; renvoie les valeurs de retour (identifiants créés)
+       m.ignorees                     colonnes ignorées à l'écriture (diagnostic) */
+  // Familles lues par les pages publiques (visiteurs munis d'une clé de lien, qui ne lisent pas les métadonnées
+  // _grist_* de Grist) : leur structure est recopiée dans Config › schema (commun/metier/schema-public.js).
+  const FAMILLES_PUBLIQUES = ["config", "formulaires", "reference", "stages", "candidats", "intervenants", "planning", "emargement", "enquete", "notesModules", "modules"];
+  const tablesPubliques = (noms) => FAMILLES_PUBLIQUES.map((f) => noms[f]).filter(Boolean);
+  // Métadonnées reconstituées à partir de la copie Config › schema
+  function metaDepuisSchema(schema) {
+    const meta = {};
+    for (const [tableId, colonnes] of Object.entries((schema && schema.tables) || {})) {
+      meta[tableId] = { ref: null, tableId, colonnes: {} };
+      for (const c of colonnes) meta[tableId].colonnes[c.colId] = { ref: null, colId: c.colId, type: c.type, label: c.label || c.colId, isFormula: !!c.isFormula, formula: c.formula || "", widgetOptions: c.widgetOptions || "" };
+    }
+    return meta;
+  }
+  async function ouvrir(options = {}) {
+    let meta, config, depuisSchema = false;
+    try {
+      meta = await lireMeta();
+      config = await lireConfig(meta);
+    } catch (erreur) {
+      // visiteur par lien : pas d'accès aux métadonnées ; structure lue dans Config › schema
+      config = await lireConfig();
+      if (!config || !config.valeurs.schema) throw erreur;
+      meta = metaDepuisSchema(config.valeurs.schema);
+      if (!meta[TABLE_CONFIG]) meta[TABLE_CONFIG] = { ref: null, tableId: TABLE_CONFIG, colonnes: { Cle: { colId: "Cle", type: "Text" }, Valeur: { colId: "Valeur", type: "Text" } } };
+      depuisSchema = true;
+    }
+    const reglages = general(config);
+    const noms = nomsTables(reglages);
+    const assoc = associations(meta, config);
+    const ignorees = new Set();
+    const table = (famille) => (meta[noms[famille]] ? noms[famille] : null);
+    const col = (famille, canonique) => {
+      const a = assoc[famille] && assoc[famille][canonique];
+      if (a) return a.col;
+      // colonne hors contrat : nom tel quel, si elle existe
+      const t = meta[noms[famille]];
+      return t && t.colonnes[canonique] ? canonique : null;
+    };
+    // réel → canonique, pour la lecture
+    const versCanonique = {};
+    for (const famille of Object.keys(COLONNES)) {
+      versCanonique[famille] = {};
+      for (const [canonique, a] of Object.entries(assoc[famille] || {}))
+        if (a.col && a.col !== canonique) versCanonique[famille][a.col] = canonique;
+    }
+    function traduireLigne(famille, ligne) {
+      const map = versCanonique[famille];
+      if (!map || !Object.keys(map).length) return ligne;
+      const sortie = {};
+      for (const [k, v] of Object.entries(ligne)) sortie[map[k] || k] = v;
+      return sortie;
+    }
+    async function lire(famille) {
+      const nom = table(famille);
+      if (!nom) throw new Error(`La table « ${noms[famille]} » (${(TABLES[famille] || {}).libelle || famille}) n'existe pas dans ce document.`);
+      return enLignes(await Donnees.lire(nom)).map((l) => traduireLigne(famille, l));
+    }
+    async function lireSiPresente(famille) {
+      const nom = table(famille);
+      if (!nom) return [];
+      const t = await Donnees.lireSiPresente(nom);
+      return t ? enLignes(t).map((l) => traduireLigne(famille, l)) : [];
+    }
+    function champsReels(famille, champs) {
+      const nom = table(famille),
+        sortie = {};
+      if (!nom) throw new Error(`La table « ${noms[famille]} » n'existe pas dans ce document.`);
+      for (const [k, v] of Object.entries(champs || {})) {
+        const c = col(famille, k);
+        const colMeta = c && meta[nom].colonnes[c];
+        if (!colMeta || (colMeta.isFormula && colMeta.formula)) {
+          ignorees.add(`${nom}.${k}`);
+          continue;
+        }
+        sortie[c] = v;
+      }
+      return sortie;
+    }
+    const m = {
+      meta,
+      depuisSchema,
+      config,
+      general: reglages,
+      noms,
+      assoc,
+      ignorees,
+      options,
+      table,
+      col,
+      a: (famille, canonique) => !!col(famille, canonique),
+      lire,
+      lireSiPresente,
+      traduireLigne,
+      ajouter: (famille, champs) => ["AddRecord", table(famille), null, champsReels(famille, champs)],
+      modifier: (famille, id, champs) => ["UpdateRecord", table(famille), id, champsReels(famille, champs)],
+      supprimer: (famille, id) => ["RemoveRecord", table(famille), id],
+      async ecrire(actions) {
+        const utiles = actions.filter((a) => !(a[0] === "UpdateRecord" && !Object.keys(a[3] || {}).length));
+        if (!utiles.length) return [];
+        const resultat = await Donnees.ecrire(utiles);
+        return (resultat && resultat.retValues) || resultat || [];
+      },
+      reglage: (cle) => (config && config.valeurs ? config.valeurs[cle] : undefined),
+    };
+    return m;
+  }
+
+  window.Socle = {
+    VERSION,
+    TABLE_CONFIG,
+    TABLE_ADMIN,
+    TABLE_FORMULAIRES,
+    DEFAUTS_GENERAL,
+    TABLES,
+    COLONNES,
+    LIENS,
+    ECHELONS,
+    STATUTS_STAGE,
+    STATUTS_CANDIDAT,
+    json,
+    typeBase,
+    cibleRef,
+    typeAttendu,
+    typeCompatible,
+    formuleDe,
+    formuleLien,
+    formuleAuteur,
+    lireMeta,
+    lireConfig,
+    general,
+    actionConfig,
+    ecrireConfig,
+    nomsTables,
+    associations,
+    enLignes,
+    ouvrir,
+    FAMILLES_PUBLIQUES,
+    tablesPubliques,
+    metaDepuisSchema,
+  };
+})();
