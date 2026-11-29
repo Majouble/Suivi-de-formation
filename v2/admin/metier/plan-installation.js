@@ -195,6 +195,27 @@
         configCle: "pages",
         configValeur: { ...pages, ...pagesV1 },
       });
+    // premier tableau de bord commun (repris du modèle de PRISME), sur la table des stages ; à compléter dans l'atelier
+    if (!valeurs.tableau_de_bord && meta[noms.stages]) {
+      const bloc = (id, titre, col) => ({ id, type: "cross", title: titre, measure: { agg: "count" }, rows: { col }, cols: { col: "" }, conds: [], view: "table" });
+      const blocs = {
+        name: "Tableau de bord FPGC",
+        filters: [],
+        blocks: [
+          bloc("stages-academie", "Stages par académie", "Academie_de_formation"),
+          bloc("stages-statut", "Stages par statut", "Statut_du_stage"),
+          bloc("stages-niveau", "Stages par niveau", "Niveau_du_stage"),
+        ],
+      };
+      ajouter({
+        id: "config-tableau-de-bord",
+        groupe: "Réglages",
+        titre: "Créer un premier tableau de bord commun",
+        detail: "Trois tableaux sur les stages (par académie, statut et niveau), publiés. À compléter dans l'onglet Tableau de bord ; chaque compte n'y voit que son périmètre.",
+        configCle: "tableau_de_bord",
+        configValeur: { tableaux: [{ id: "principal", nom: "Tableau de bord FPGC", table: noms.stages, brouillon: blocs, publie: blocs, publie_le: new Date().toISOString() }] },
+      });
+    }
     if (!valeurs.acces && (v1.aclSauvegarde || v1.aclTablesAnnexes))
       ajouter({
         id: "config-acces",

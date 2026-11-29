@@ -1,0 +1,5 @@
+ATELIER — barre : Tableau de bord FPGC | + Ajouter un bloc | ⚙ Réglages du tableau | Publié le <DATE> <HEURE> | Publier | ⋯
+ATELIER — tables proposées : Tableau de bord FPGC
+CONFIG tableau_de_bord : Tableau de bord FPGC (3 blocs)
+LECTURE : Tableau de bord | 2 lignes | Exporter en Word | Stages par académie | Nombre de lignes par Academie_de_formation | Copier Image Word CSV | Academie_de_formation	Nombre de lignes | 1	1 | 2	1 | Total	2
+MESSAGE :

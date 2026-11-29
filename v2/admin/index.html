@@ -20,6 +20,7 @@
       window.addEventListener("focus", () => Donnees.oublierStructure());
     </script>
     <link rel="stylesheet" href="../commun/fpgc.css?v=2.0.0-alpha.1" />
+    <link rel="stylesheet" href="../tableau-de-bord/tableau.css?v=2.0.0-alpha.1" />
     <link rel="stylesheet" href="admin.css?v=2.0.0-alpha.1" />
   </head>
   <body>
@@ -33,7 +34,7 @@
         <button role="tab" aria-selected="false" aria-controls="acces" data-onglet="acces">Accès</button>
         <button role="tab" aria-selected="false" aria-controls="pages" data-onglet="pages">Pages</button>
         <button role="tab" aria-selected="false" aria-controls="formulaires" data-onglet="formulaires">Formulaires</button>
-        <button role="tab" aria-selected="false" aria-controls="tableau-de-bord" data-onglet="tableau-de-bord">Tableau de bord</button>
+        <button role="tab" aria-selected="false" aria-controls="onglet-tdb" data-onglet="onglet-tdb">Tableau de bord</button>
         <button role="tab" aria-selected="false" aria-controls="configuration" data-onglet="configuration">Configuration</button>
       </nav>
     </header>
@@ -42,8 +43,31 @@
     <main id="acces" role="tabpanel" hidden></main>
     <main id="pages" role="tabpanel" hidden></main>
     <main id="formulaires" role="tabpanel" hidden></main>
-    <main id="tableau-de-bord" role="tabpanel" hidden></main>
+    <main id="onglet-tdb" role="tabpanel" hidden></main>
     <main id="configuration" role="tabpanel" hidden></main>
+        <script src="../commun/menu-deroulant.js?v=2.0.0-alpha.1"></script>
+    <script src="../commun/metier/tableaux-de-bord.js?v=2.0.0-alpha.1"></script>
+    <script src="../commun/geo-fond.js?v=2.0.0-alpha.1"></script>
+    <script src="../commun/geo.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/episodes.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/tableau.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/01-outils.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/02-donnees.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/03-fond-de-carte.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/04-conditions.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/05-references.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/06-sources.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/07-configuration.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/08-rendu.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/09-graphiques.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/16-cartes-animees.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/17-eleves-concernes.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/10-evenements.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/11-export-word.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/12-filtres-rapides.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/13-detail.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/14-source-des-blocs.js?v=2.0.0-alpha.1"></script>
+    <script src="../tableau-de-bord/modules/15-grist.js?v=2.0.0-alpha.1"></script>
     <script src="admin.js?v=2.0.0-alpha.1"></script>
     <script src="installation.js?v=2.0.0-alpha.1"></script>
     <script src="acces.js?v=2.0.0-alpha.1"></script>

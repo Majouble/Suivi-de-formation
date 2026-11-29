@@ -17,8 +17,17 @@
   --attention-clair: #feecc2;
   --info-clair: #e8edff;
   --sur-accent: #fff;
+  /* couleurs nommées du tableau de bord (PRISME) */
+  --x-eeeeee: #eeeeee;
+  --x-eef0ff: #eef0ff;
+  --x-f5f5fe: #f5f5fe;
+  --x-ffffff: #ffffff;
 }
 :root[data-theme="dark"] {
+  --x-eeeeee: #2a2a2a;
+  --x-eef0ff: #21213f;
+  --x-f5f5fe: #1b1b35;
+  --x-ffffff: #1e1e1e;
   --fond: #161616;
   --carte: #1e1e1e;
   --texte: #eee;

@@ -52,6 +52,14 @@
   const TABLE_FORMULAIRES = "Formulaires";
 
   const json = (objet) => JSON.stringify(objet);
+  // texte comparable : sans accents, sans majuscules, espaces simples (repris de PRISME)
+  const normaliser = (texte) =>
+    String(texte == null ? "" : texte)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
   const typeBase = (type) => String(type || "").split(":")[0];
   const cibleRef = (type) => (/^Ref(List)?:/.test(type || "") ? type.slice(type.indexOf(":") + 1) : null);
 
@@ -563,6 +571,7 @@
     STATUTS_STAGE,
     STATUTS_CANDIDAT,
     json,
+    normaliser,
     typeBase,
     cibleRef,
     typeAttendu,

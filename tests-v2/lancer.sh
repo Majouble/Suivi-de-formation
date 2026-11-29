@@ -2,7 +2,7 @@
 # Lance la suite des scénarios v2 (ou ceux donnés) et résume les erreurs de page. Non-régression : node verifier.js
 # Prérequis : Node 18+, « npm install » dans ce dossier, Chromium (CHROMIUM=… ou npx playwright install chromium).
 cd "$(dirname "$0")"
-SUITE="admin-installation admin-acces admin-formulaires pages-publiques gestion-stages"
+SUITE="admin-installation admin-acces admin-formulaires pages-publiques gestion-stages tableau-de-bord"
 [ $# -gt 0 ] && SUITE="$*"
 mkdir -p sorties/journaux
 echec=0

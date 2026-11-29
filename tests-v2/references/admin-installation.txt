@@ -1,6 +1,6 @@
 VERSION : v2.0.0-alpha.1 (<DATE>)
 PLAN :
-18 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
+19 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
 Tables du socle
 Créer la table Config
 Réglages (Config)
@@ -32,6 +32,8 @@ Enregistrer les réglages généraux
 Validité des liens après le stage : 30 jours. Lien de décharge repris de la v1. Adresse du document reprise de la v1.
 Reprendre les numéros de pages de la v1
 recrutement : page 12, stagiaire : page 14, enquete : page 15. Ils servent aux liens calculés par Grist (recrutement, enquête, espace stagiaire).
+Créer un premier tableau de bord commun
+Trois tableaux sur les stages (par académie, statut et niveau), publiés. À compléter dans l'onglet Tableau de bord ; chaque compte n'y voit que son périmètre.
 Données
 Recopier la configuration du recrutement dans chaque stage (1 stage)
 Aujourd'hui dans Parametres_widget (« formulaireConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_recrutement : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
@@ -59,6 +61,7 @@ Dernière application
 ✓ Ajouter 1 colonne à Etablissements_education_nationale
 ✓ Enregistrer les réglages généraux
 ✓ Reprendre les numéros de pages de la v1
+✓ Créer un premier tableau de bord commun
 ✓ Recopier la configuration du recrutement dans chaque stage (1 stage)
 ✓ Recopier la configuration de l'enquête dans chaque stage (1 stage)
 ✓ Indiquer l'échelon de 3 comptes
@@ -74,7 +77,7 @@ Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
 Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
 COLONNES V1 DISPARUES : aucune
 TABLES CRÉÉES : Config, Administration, Formulaires
-CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf","urlDocument":"https://grist.numerique.gouv.fr/o/docs/abc123"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}]]
+CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf","urlDocument":"https://grist.numerique.gouv.fr/o/docs/abc123"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}],["tableau_de_bord",{"tableaux":[{"id":"principal","nom":"Tableau de bord FPGC","table":"BD_Stages2","brouillon":{"name":"Tableau de bord FPGC","filters":[],"blocks":[{"id":"stages-academie","type":"cross","title":"Stages par académie","measure":{"agg":"count"},"rows":{"col":"Academie_de_formation"},"cols":{"col":""},"conds":[],"view":"table"},{"id":"stages-statut","type":"cross","title":"Stages par statut","measure":{"agg":"count"},"rows":{"col":"Statut_du_stage"},"cols":{"col":""},"conds":[],"view":"table"},{"id":"stages-niveau","type":"cross","title":"Stages par niveau","measure":{"agg":"count"},"rows":{"col":"Niveau_du_stage"},"cols":{"col":""},"conds":[],"view":"table"}]},"publie":{"name":"Tableau de bord FPGC","filters":[],"blocks":[{"id":"stages-academie","type":"cross","title":"Stages par académie","measure":{"agg":"count"},"rows":{"col":"Academie_de_formation"},"cols":{"col":""},"conds":[],"view":"table"},{"id":"stages-statut","type":"cross","title":"Stages par statut","measure":{"agg":"count"},"rows":{"col":"Statut_du_stage"},"cols":{"col":""},"conds":[],"view":"table"},{"id":"stages-niveau","type":"cross","title":"Stages par niveau","measure":{"agg":"count"},"rows":{"col":"Niveau_du_stage"},"cols":{"col":""},"conds":[],"view":"table"}]},"publie_le":"<ISO>"}]}]]
 COLONNE BD_Stages2.Recrutement_valide : Bool formule
 # Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.
 aujourdhui = NOW(tz="Europe/Paris").date()

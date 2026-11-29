@@ -63,6 +63,8 @@ const PARTAGES = [
   "Admin",
   "OngletAcces",
   "OngletPages",
+  "OngletTableauDeBord",
+  "SocleMarque",
   "DocFPGC",
   "FormulairesDefaut",
   "NormalisationFPGC",
@@ -98,7 +100,7 @@ module.exports = [
   })),
   {
     // repris de la v1, aussi chargé par Node dans les tests ; espaces insécables voulus dans ses expressions
-    files: ["v2/commun/normalisation.js"],
+    files: ["v2/commun/normalisation.js", "v2/tableau-de-bord/episodes.js"],
     languageOptions: { globals: { module: "readonly" } },
     rules: { "no-irregular-whitespace": "off" },
   },
