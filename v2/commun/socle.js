@@ -131,7 +131,7 @@
       C("Date_de_debut_de_session", "DateTime:Europe/Paris"),
       C("Date_de_fin_de_session", "DateTime:Europe/Paris"),
       C("Academie_de_formation", "Ref:@reference"),
-      C("Departement_de_formation", "Choice", { creer: true, libelle: "Département de formation" }),
+      C("Departement_de_formation", "Text", { creer: true, libelle: "Département de formation (nom, comme dans l’annuaire de l’éducation)" }),
       C("Niveau_du_stage", "Ref:@reference"),
       C("Statut_du_stage", "Choice", { choix: STATUTS_STAGE }),
       C("Effectif_theorique", "Int", { creer: true, libelle: "Effectif théorique" }),

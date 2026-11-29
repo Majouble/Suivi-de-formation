@@ -12,7 +12,7 @@ Colonnes du suivi
 Ajouter 3 colonnes à Utilisateurs
 Echelon (Échelon), Departements (Départements (échelon départemental)), Actif
 Ajouter 12 colonnes à BD_Stages2
-Departement_de_formation (Département de formation), Formulaire_recrutement, Formulaire_enquete (Formulaire d'enquête), Config_recrutement (Configuration du recrutement (JSON)), Config_enquete (Configuration de l'enquête (JSON)), Sous_groupes (Sous-groupes (JSON)), Recrutement_jusqu_au (Recrutement ouvert jusqu'au), Enquete_jusqu_au (Enquête ouverte jusqu'au), Recrutement_valide, Enquete_valide, Lien_recrutement, Lien_enquete
+Departement_de_formation (Département de formation (nom, comme dans l’annuaire de l’éducation)), Formulaire_recrutement, Formulaire_enquete (Formulaire d'enquête), Config_recrutement (Configuration du recrutement (JSON)), Config_enquete (Configuration de l'enquête (JSON)), Sous_groupes (Sous-groupes (JSON)), Recrutement_jusqu_au (Recrutement ouvert jusqu'au), Enquete_jusqu_au (Enquête ouverte jusqu'au), Recrutement_valide, Enquete_valide, Lien_recrutement, Lien_enquete
 Ajouter 5 colonnes à Candidats_du_stage
 Lien_expire_le (Lien personnel valable jusqu'au (si prolongé)), Lien_valide, Lien_espace (Lien de l'espace stagiaire), Auteur, Cree_le (Créé le)
 Ajouter 1 colonne à Intervenants_du_stage
