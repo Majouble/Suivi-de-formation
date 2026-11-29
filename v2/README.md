@@ -47,11 +47,23 @@ v2/
 │   ├── fpgc.css            styles communs (bleu France, formes nettes, thème sombre)
 │   ├── metier/             règles partagées : conditions d'affichage des questions (PRISME), schéma public (PRISME)…
 │   ├── tableur.js, references.js, menu-deroulant.js, geo.js, geo-fond.js   (PRISME)
+│   ├── doc-fpgc.js         accès au document des widgets repris de la v1 (noms du v17 traduits par le socle,
+│   │                       Parametres_widget remplacé par Config et les colonnes de chaque stage)
+│   ├── normalisation.js    (v1) mise en forme des saisies, doublons de candidatures
+│   ├── metier/formulaires-defaut.js   questions par défaut (v1) des formulaires de recrutement et d'enquête
 ├── admin/                  administration : installation, accès, pages, formulaires, tableau de bord, configuration
 │   └── metier/             plan d'installation, règles d'accès de référence
-├── vendor/                 bibliothèques tierces à version figée (voir vendor/README.md)
-└── …                       un dossier par widget
+├── gestion-stages/         gestion des stages (v1 reprise) : fondations/, domaines/ (un fichier par onglet), demarrage.js
+├── formulaire-public/      formulaire d'inscription (v1 reprise)
+├── enquete/                enquête de satisfaction (v1 reprise)
+├── espace-stagiaire/       espace stagiaire (v1 repris)
+├── accueil/                page d'accueil (v1 reprise)
+├── donnees-personnelles/   mention d'information RGPD (v1)
+├── tableau-de-bord/        tableau de bord commun (PRISME) : tableau.js, modules/, widget de lecture
+└── vendor/                 bibliothèques tierces à version figée (voir vendor/README.md)
 ```
+
+Les widgets repris de la v1 gardent leur interface ; leurs lectures et écritures passent par `commun/doc-fpgc.js`. La gestion des stages (3 600 lignes en v1) est découpée en un fichier par domaine ; ces fichiers forment un seul script (noms partagés, chargés dans l'ordre de `index.html`).
 
 Les fichiers marqués (PRISME) sont des copies de PRISME 2.63.0-alpha.1 (dépôt Majouble/test-formulaire, commit `b014711`). Un correctif de PRISME utile ici se reporte à la main et se note dans le CHANGELOG.
 

@@ -1,0 +1,45 @@
+AVANT :
+Page	Dans le document	Numéro enregistré
+▶ Accueil
+Page d'accueil et sommaire du document (personnel).
+	absente	—	Créer la page
+🔎 Gestion des stages
+Stages, candidatures, planning, émargement, clôture.
+	absente	—	Créer la page
+📊 Tableau de bord
+Tableau de bord commun : chacun voit son périmètre.
+	absente	—	Créer la page
+✒ Formulaire d'inscription
+Page ouverte par le lien de recrutement d'un stage.
+	absente	12 page de la v1	Créer la page
+💼 Espace stagiaire
+Page ouverte par le lien personnel d'un stagiaire.
+	absente	14 page de la v1	Créer la page
+✅ Enquête de satisfaction
+Page ouverte par le lien d'enquête d'un stage.
+	absente	15 page de la v1	Créer la page
+💾 Données personnelles
+Mention d'information RGPD, liée depuis les pages publiques.
+	absente	—	Créer la page
+STATUT : Pages créées et numéros enregistrés. Liens et règles mis à jour.
+PAGES : {"recrutement":4,"stagiaire":5,"enquete":6,"accueil":1,"gestion":2,"tableauDeBord":3,"donneesPersonnelles":7}
+SECTIONS : 1:accueil/:full 2:gestion-stages/:full 3:tableau-de-bord/:full 4:formulaire-public/:full 5:espace-stagiaire/:full 6:enquete/:full 7:donnees-personnelles/:none
+LIEN RECRUTEMENT : return SELF_HYPERLINK(page=4, LinkKey_UUID=$UUID)
+LIEN ESPACE : return SELF_HYPERLINK(page=5, LinkKey_CandidatUUID=$UUID_personnel)
+ACCUEIL — liens :
+  Aller au contenu → #main
+  Gestion des stages → #vue-gestion-des-stages
+  Tableau de bord → #vue-tableau-de-bord
+  Annuaire FPGC (non configurée) → #vue-annuaire-fpgc
+  Formulaire de candidature → #vue-formulaire-de-candidature
+  Espace stagiaire → #vue-espace-stagiaire
+  Enquête de satisfaction → #vue-enquete-de-satisfaction
+  Mentions RGPD → #vue-mentions-rgpd
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/2
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/3
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/4
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/5
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/6
+  Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/7
+  Données personnelles → https://grist.numerique.gouv.fr/o/docs/abc123/p/7
+DONNÉES PERSONNELLES : Mention d'information relative aux données personnelles | version : v2.0.0-alpha.1 (<DATE>)
