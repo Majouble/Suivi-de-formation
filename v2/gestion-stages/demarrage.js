@@ -90,8 +90,13 @@ function consumeDeepLinkStage() {
 // choisi pour le stage (colonnes Formulaire_recrutement / Formulaire_enquete), préchargés au démarrage
 const QUESTIONS_PAR_STAGE = { Recrutement: { defaut: null, stages: {} }, 'Enquête': { defaut: null, stages: {} } };
 let FORMULAIRES_V2 = [];
+let DEPARTEMENTS_V2 = [];
 async function chargerQuestionsFormulaires() {
   FORMULAIRES_V2 = await DocFPGC.lireFormulaires();
+  try {
+    const t = await DocFPGC.fetchTable('Departements');
+    DEPARTEMENTS_V2 = t.id.map((id, i) => ({ id, Nom: t.Nom[i], Academie: t.Academie[i] }));
+  } catch (err) { DEPARTEMENTS_V2 = []; /* référentiel absent ou illisible : liste de l'académie */ }
   for (const genre of ['Recrutement', 'Enquête']) {
     QUESTIONS_PAR_STAGE[genre].defaut = await DocFPGC.questions(genre, null);
     const colonne = genre === 'Enquête' ? 'Formulaire_enquete' : 'Formulaire_recrutement';

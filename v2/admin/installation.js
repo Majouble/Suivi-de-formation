@@ -21,6 +21,7 @@
       utilisateurs: await m.lireSiPresente("utilisateurs"),
       references: await m.lireSiPresente("reference"),
       formulaires: await m.lireSiPresente("formulaires"),
+      departements: await m.lireSiPresente("departements"),
     };
   }
 
@@ -157,7 +158,11 @@
       await afficher(Admin.etat, zone);
     };
     zone.querySelector("#btn-appliquer").onclick = async () => {
-      const choisies = [...zone.querySelectorAll("#plan input[type=checkbox]:checked")].map((c) => plan.etapes[Number(c.dataset.i)]);
+      // dans l'ordre du plan (une colonne formule après les colonnes qu'elle lit), pas dans l'ordre d'affichage par groupe
+      const choisies = [...zone.querySelectorAll("#plan input[type=checkbox]:checked")]
+        .map((c) => Number(c.dataset.i))
+        .sort((a, b) => a - b)
+        .map((i) => plan.etapes[i]);
       if (!choisies.length) return;
       const bouton = zone.querySelector("#btn-appliquer");
       bouton.disabled = true;

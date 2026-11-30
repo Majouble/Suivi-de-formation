@@ -73,6 +73,16 @@
   const STATUTS_STAGE = ["Brouillon", "Clôturé", "Annulé"];
   const STATUTS_CANDIDAT = ["Candidat", "Liste d'attente", "Stagiaire", "Formé", "Non retenu"];
   const ECHELONS = ["National", "Académique", "Départemental"];
+  // Repères du pilotage (seuils de la v1 : bon ≥ 90 %, à surveiller ≥ 70 %, critique en dessous)
+  const SEUILS = { bon: 90, surveiller: 70 };
+  const STATUTS_COUVERTURE = ["Bon", "À surveiller", "Critique"];
+  const COULEURS_STATUT = { Bon: "#B8FEC9", "À surveiller": "#FEECC2", Critique: "#FFE9E6" };
+  // Cible automatique : un poste par fonction de direction et par établissement (v1, 46e et 56e échanges)
+  const FONCTIONS_CIBLES = {
+    Ecole: ["Directeur d'école"],
+    Collège: ["Principal", "Principal adjoint", "Secrétaire général"],
+    Lycée: ["Proviseur", "Proviseur adjoint", "Secrétaire général"],
+  };
 
   /* ---------- Tables du socle ----------
      famille → { nom (par défaut), libelle, creer (l'installation peut la créer dans un document vierge) }. */
@@ -81,6 +91,7 @@
     administration: { nom: TABLE_ADMIN, libelle: "Page d'administration", technique: true },
     formulaires: { nom: TABLE_FORMULAIRES, libelle: "Formulaires", technique: true },
     reference: { nom: "Reference", libelle: "Référentiel (académies, niveaux)" },
+    departements: { nom: "Departements", libelle: "Départements (référentiel, indicateurs)", creerAuto: true },
     utilisateurs: { nom: "Utilisateurs", libelle: "Personnel (comptes Grist)" },
     stages: { nom: "BD_Stages2", libelle: "Stages" },
     candidats: { nom: "Candidats_du_stage", libelle: "Candidatures" },
@@ -115,7 +126,17 @@
       C("Publie_le", "DateTime:Europe/Paris", { creer: true }),
       C("Modifie_le", "DateTime:Europe/Paris", { creer: true }),
     ],
-    reference: [C("Academie", "Text"), C("Code_academique", "Text"), C("Departements", "Any"), C("Niveau_du_stage", "Choice")],
+    reference: [
+      C("Academie", "Text"),
+      C("Code_academique", "Text"),
+      C("Departements", "Any"),
+      C("Niveau_du_stage", "Choice"),
+      // indicateurs par académie (lignes d'académie seulement)
+      C("Cible_formation", "Int", { creer: true, formule: "@ind:aca_Cible_formation", libelle: "Postes à former (cible)" }),
+      C("Postes_couverts", "Int", { creer: true, formule: "@ind:aca_Postes_couverts", libelle: "Postes occupés par une personne formée" }),
+      C("Taux_de_couverture", "Numeric", { creer: true, formule: "@ind:aca_Taux_de_couverture", libelle: "Taux de couverture (%)" }),
+      C("Statut_couverture", "Choice", { creer: true, formule: "@ind:aca_Statut_couverture", libelle: "Repère", choix: STATUTS_COUVERTURE, couleurs: COULEURS_STATUT }),
+    ],
     utilisateurs: [
       C("Email", "Text"),
       C("Nom", "Text"),
@@ -153,6 +174,11 @@
       C("Enquete_valide", "Bool", { creer: true, formule: "@formuleEnqueteValide" }),
       C("Lien_recrutement", "Text", { creer: true, formule: "@lien:recrutement" }),
       C("Lien_enquete", "Text", { creer: true, formule: "@lien:enquete" }),
+      // indicateurs par stage (tableau de bord)
+      C("Annee_scolaire", "Text", { creer: true, formule: "@ind:Annee_scolaire", libelle: "Année scolaire" }),
+      C("Stagiaires_formes", "Int", { creer: true, formule: "@ind:Stagiaires_formes", libelle: "Stagiaires formés" }),
+      C("Reponses_enquete", "Int", { creer: true, formule: "@ind:Reponses_enquete", libelle: "Réponses à l'enquête" }),
+      C("Taux_de_reponse", "Numeric", { creer: true, formule: "@ind:Taux_de_reponse", libelle: "Taux de réponse à l'enquête (%)" }),
     ],
     candidats: [
       C("Stage", "Ref:@stages"),
@@ -172,6 +198,7 @@
       C("Lien_espace", "Text", { creer: true, formule: "@lien:stagiaire", libelle: "Lien de l'espace stagiaire" }),
       C("Auteur", "Text", { creer: true, init: "@formuleAuteur" }),
       C("Cree_le", "DateTime:Europe/Paris", { creer: true, init: "NOW()", libelle: "Créé le" }),
+      C("Annee_scolaire", "Text", { creer: true, formule: "@ind:cand_Annee_scolaire", libelle: "Année scolaire du stage" }),
     ],
     intervenants: [
       C("Stage", "Ref:@stages"),
@@ -215,6 +242,7 @@
     enquete: [C("Stage", "Ref:@stages"), C("Date_de_reponse", "DateTime:Europe/Paris"), C("Note_globale", "Numeric")],
     notesModules: [C("Enquete", "Ref:@enquete"), C("Titre_module", "Text"), C("Reponse", "Any")],
     annuaire: [
+      C("Fonction", "Text"),
       C("Nom", "Text"),
       C("Prenom", "Text"),
       C("Mel", "Text"),
@@ -223,18 +251,53 @@
       C("UAI_etablissement_d_affectation", "Text"),
     ],
     modules: [C("Titre", "Text"), C("Niveau", "Any"), C("Type", "Choice"), C("Ordre", "Int")],
+    // colonnes de la copie locale de l'annuaire de l'éducation (noms de la v1, widget de pilotage)
     etablissements: [
-      C("UAI_etablissement", "Text"),
+      C("UAI", "Text"),
       C("Nom_etablissement", "Text"),
       C("Type_etablissement", "Text"),
       C("Libelle_nature", "Text", { creer: true, libelle: "Libellé de nature" }),
+      C("Code_departement", "Text"),
       C("Libelle_departement", "Text"),
-      C("Academie", "Any"),
+      C("Code_academie", "Text"),
+      C("Libelle_academie", "Ref:@reference"),
+      C("Statut_public_prive", "Text"),
       C("Latitude", "Numeric"),
       C("Longitude", "Numeric"),
+      C("Actif", "Bool"),
+      // indicateurs de pilotage (repris de la « cible auto » de la v1, calculés par Grist)
+      C("Cible_formation", "Int", { creer: true, formule: "@ind:Cible_formation", libelle: "Postes à former (cible)" }),
+      C("Postes_couverts", "Int", { creer: true, formule: "@ind:Postes_couverts", libelle: "Postes occupés par une personne formée" }),
+      C("Personnels_formes", "Int", { creer: true, formule: "@ind:Personnels_formes", libelle: "Personnels formés affectés" }),
+      C("Taux_de_couverture", "Numeric", { creer: true, formule: "@ind:Taux_de_couverture", libelle: "Taux de couverture (%)" }),
+      C("Au_moins_un_forme", "Bool", { creer: true, formule: "@ind:Au_moins_un_forme", libelle: "Au moins une personne formée" }),
     ],
-    objectifs: [C("Academie", "Ref:@reference"), C("Annee", "Int")],
-    ciblesFonction: [],
+    objectifs: [
+      C("Academie", "Ref:@reference"),
+      C("Annee", "Text"),
+      C("Stages_prevus", "Int"),
+      C("Personnels_a_former_prevus", "Int"),
+      C("Stages_realises", "Int", { creer: true, formule: "@ind:Stages_realises", libelle: "Stages clôturés" }),
+      C("Personnels_formes", "Int", { creer: true, formule: "@ind:Personnels_formes", libelle: "Personnels formés" }),
+      C("Taux_stages", "Numeric", { creer: true, formule: "@ind:Taux_stages", libelle: "Réalisation des stages (%)" }),
+      C("Taux_personnels", "Numeric", { creer: true, formule: "@ind:Taux_personnels", libelle: "Réalisation des personnels à former (%)" }),
+      C("Statut_stages", "Choice", { creer: true, formule: "@ind:Statut_stages", libelle: "Repère stages", choix: STATUTS_COUVERTURE, couleurs: COULEURS_STATUT }),
+      C("Statut_personnels", "Choice", { creer: true, formule: "@ind:Statut_personnels", libelle: "Repère personnels", choix: STATUTS_COUVERTURE, couleurs: COULEURS_STATUT }),
+    ],
+    ciblesFonction: [C("Academie", "Ref:@reference"), C("UAI_etablissement", "Text"), C("Fonction", "Text"), C("Cible", "Int")],
+    // référentiel des départements (créé par l'installation à partir du fond de carte) : DSDEN, indicateurs par département
+    departements: [
+      C("Code", "Text", { creer: true }),
+      C("Nom", "Text", { creer: true }),
+      C("Academie", "Ref:@reference", { creer: true, libelle: "Académie" }),
+      C("Etablissements_cibles", "Int", { creer: true, formule: "@ind:Etablissements_cibles", libelle: "Établissements concernés" }),
+      C("Cible_formation", "Int", { creer: true, formule: "@ind:Cible_formation", libelle: "Postes à former (cible)" }),
+      C("Postes_couverts", "Int", { creer: true, formule: "@ind:Postes_couverts", libelle: "Postes occupés par une personne formée" }),
+      C("Personnels_formes", "Int", { creer: true, formule: "@ind:Personnels_formes", libelle: "Personnels formés affectés" }),
+      C("Etablissements_avec_forme", "Int", { creer: true, formule: "@ind:Etablissements_avec_forme", libelle: "Établissements avec au moins une personne formée" }),
+      C("Taux_de_couverture", "Numeric", { creer: true, formule: "@ind:Taux_de_couverture", libelle: "Taux de couverture (%)" }),
+      C("Statut_couverture", "Choice", { creer: true, formule: "@ind:Statut_couverture", libelle: "Repère", choix: STATUTS_COUVERTURE, couleurs: COULEURS_STATUT }),
+    ],
   };
 
   /* ---------- Liens ----------
@@ -298,6 +361,78 @@
       ].join("\n"),
     formuleAuteur,
   };
+  /* Indicateurs de pilotage (reprise du widget de pilotage de la v1) : calculés par Grist dans le document, ils sont
+     les mêmes pour tous les écrans (tableau de bord, vues Grist, exports), suivent les règles d'accès (chacun ne voit
+     que les lignes de son périmètre) et servent aussi à l'échelon national. Noms de tables réels passés par noms. */
+  const MARQUE = "Socle FPGC v2";
+  const pyFonctions = () => `FONCTIONS = ${JSON.stringify(FONCTIONS_CIBLES)}`;
+  const pyStatut = (expr) =>
+    [`t = ${expr}`, "if t is None:", "  return None", `return "Bon" if t >= ${SEUILS.bon} else ("À surveiller" if t >= ${SEUILS.surveiller} else "Critique")`].join("\n");
+  const pyTaux = (num, den) => `return round(100.0 * ${num} / ${den}, 1) if ${den} else None`;
+  // prélude commun aux postes d'un établissement : fonctions ciblées et ajustements de cible
+  function pyPostes(noms) {
+    const ajust = noms.ciblesFonction
+      ? [
+          "ajust = {}",
+          `for o in ${noms.ciblesFonction}.lookupRecords(UAI_etablissement=$UAI):`,
+          '  f = "Secrétaire général" if o.Fonction == "Adjoint gestionnaire" else o.Fonction',
+          "  ajust[f] = int(o.Cible or 0)",
+        ]
+      : ["ajust = {}"];
+    return [pyFonctions(), 'if not $UAI or getattr(rec, "Actif", True) is False:', "  return 0", "fonctions = FONCTIONS.get($Type_etablissement, [])", ...ajust];
+  }
+  const INDICATEURS = {
+    // établissement
+    Cible_formation: (n) => [`# Postes à former : un par fonction de direction, ajustable dans ${n.ciblesFonction || "(pas de table d'ajustements)"}. ${MARQUE}.`, ...pyPostes(n), "return sum(ajust.get(f, 1) for f in fonctions)"],
+    Postes_couverts: (n) => [
+      `# Postes ciblés occupés par une personne formée (au plus la cible de chaque fonction). ${MARQUE}.`,
+      ...pyPostes(n),
+      "formes = {}",
+      `for p in ${n.annuaire}.lookupRecords(UAI_etablissement_d_affectation=$UAI):`,
+      '  f = "Secrétaire général" if p.Fonction == "Adjoint gestionnaire" else (p.Fonction or "")',
+      "  formes[f] = formes.get(f, 0) + 1",
+      "return sum(min(formes.get(f, 0), ajust.get(f, 1)) for f in fonctions)",
+    ],
+    Personnels_formes: (n, famille) =>
+      famille === "objectifs"
+        ? [`# Personnels formés dans les stages de l'académie pour l'année scolaire. ${MARQUE}.`, `return SUM(s.Stagiaires_formes for s in ${n.stages}.lookupRecords(Academie_de_formation=$Academie, Annee_scolaire=$Annee))`]
+        : famille === "departements"
+          ? [`# ${MARQUE}.`, `return SUM(${n.etablissements}.lookupRecords(Code_departement=$Code).Personnels_formes)`]
+          : [`# Personnels formés (annuaire) affectés dans l'établissement. ${MARQUE}.`, `return len(${n.annuaire}.lookupRecords(UAI_etablissement_d_affectation=$UAI)) if $UAI else 0`],
+    Taux_de_couverture: () => [`# ${MARQUE}.`, pyTaux("$Postes_couverts", "$Cible_formation")],
+    Au_moins_un_forme: () => [`# ${MARQUE}.`, "return bool($Personnels_formes)"],
+    // département (référentiel Departements, rapproché des établissements par le code du département, sur 3 caractères comme dans l'annuaire : 069, 02A, 974)
+    Etablissements_cibles: (n) => [`# ${MARQUE}.`, `return len([e for e in ${n.etablissements}.lookupRecords(Code_departement=$Code) if e.Cible_formation])`],
+    Etablissements_avec_forme: (n) => [`# ${MARQUE}.`, `return len([e for e in ${n.etablissements}.lookupRecords(Code_departement=$Code) if e.Personnels_formes])`],
+    Statut_couverture: () => [`# Repère : bon ≥ ${SEUILS.bon} %, à surveiller ≥ ${SEUILS.surveiller} %. ${MARQUE}.`, pyStatut("$Taux_de_couverture")],
+    // académie (lignes d'académie du référentiel)
+    aca_Cible_formation: (n) => [`# ${MARQUE}.`, "if not $Academie:", "  return None", `return SUM(${n.etablissements}.lookupRecords(Libelle_academie=$id).Cible_formation)`],
+    aca_Postes_couverts: (n) => [`# ${MARQUE}.`, "if not $Academie:", "  return None", `return SUM(${n.etablissements}.lookupRecords(Libelle_academie=$id).Postes_couverts)`],
+    aca_Taux_de_couverture: () => [`# ${MARQUE}.`, pyTaux("$Postes_couverts", "$Cible_formation")],
+    aca_Statut_couverture: () => [`# Repère : bon ≥ ${SEUILS.bon} %, à surveiller ≥ ${SEUILS.surveiller} %. ${MARQUE}.`, pyStatut("$Taux_de_couverture")],
+    // stage
+    Annee_scolaire: () => [
+      `# Année scolaire du début du stage (août à juillet), heure de Paris. ${MARQUE}.`,
+      "if not $Date_de_debut_de_session:",
+      "  return None",
+      "d = $Date_de_debut_de_session.date()",
+      'return "%d-%d" % ((d.year, d.year + 1) if d.month >= 8 else (d.year - 1, d.year))',
+    ],
+    Stagiaires_formes: (n) => [`# ${MARQUE}.`, `return len(${n.candidats}.lookupRecords(Stage=$id, Statut="Formé"))`],
+    Reponses_enquete: (n) => [`# ${MARQUE}.`, `return len(${n.enquete}.lookupRecords(Stage=$id))`],
+    Taux_de_reponse: () => [`# ${MARQUE}.`, pyTaux("$Reponses_enquete", "$Stagiaires_formes")],
+    cand_Annee_scolaire: () => [`# ${MARQUE}.`, "return $Stage.Annee_scolaire if $Stage else None"],
+    // objectifs prévisionnels
+    Stages_realises: (n) => [`# Stages clôturés de l'académie pour l'année scolaire. ${MARQUE}.`, `return len(${n.stages}.lookupRecords(Academie_de_formation=$Academie, Annee_scolaire=$Annee, Statut_du_stage="Clôturé"))`],
+    Taux_stages: () => [`# ${MARQUE}.`, pyTaux("$Stages_realises", "$Stages_prevus")],
+    Taux_personnels: () => [`# ${MARQUE}.`, pyTaux("$Personnels_formes", "$Personnels_a_former_prevus")],
+    Statut_stages: () => [`# ${MARQUE}.`, pyStatut("$Taux_stages")],
+    Statut_personnels: () => [`# ${MARQUE}.`, pyStatut("$Taux_personnels")],
+  };
+  // indicateurs des départements : mêmes sommes que les académies, par nom de département
+  for (const c of ["Cible_formation", "Postes_couverts"])
+    INDICATEURS[`dep_${c}`] = (n) => [`# ${MARQUE}.`, `return SUM(${n.etablissements}.lookupRecords(Code_departement=$Code).${c})`];
+
   // Lien d'une page avec sa clé : SELF_HYPERLINK, calculé par Grist (plus de « baseUrlDocument » à saisir).
   // page : numéro de la page dans le document (clé « pages » de Config) ; sans page connue, la colonne reste vide.
   function formuleLien(nature, pages) {
@@ -307,9 +442,15 @@
     return `# Lien ${nature}. Socle FPGC v2.\nif not $${lien.cle}:\n  return None\nreturn SELF_HYPERLINK(page=${Number(page)}, LinkKey_${lien.param}=$${lien.cle})`;
   }
   // Formule effective d'une colonne attendue (ou chaîne vide), noms canoniques remplacés par les colonnes réelles
-  function formuleDe(texte, contexte) {
+  function formuleDe(texte, contexte, famille) {
     if (!texte) return "";
     if (texte.startsWith("@lien:")) return formuleLien(texte.slice(6), contexte.pages);
+    if (texte.startsWith("@ind:")) {
+      let cle = texte.slice(5);
+      // même nom de colonne, calcul propre à la table : départements
+      if (famille === "departements" && INDICATEURS[`dep_${cle}`]) cle = `dep_${cle}`;
+      return INDICATEURS[cle](contexte.noms || nomsTables(contexte.general || DEFAUTS_GENERAL), famille).join("\n");
+    }
     if (texte.startsWith("@")) return FORMULES[texte.slice(1)](contexte.general || DEFAUTS_GENERAL);
     return texte;
   }
@@ -570,6 +711,10 @@
     ECHELONS,
     STATUTS_STAGE,
     STATUTS_CANDIDAT,
+    STATUTS_COUVERTURE,
+    COULEURS_STATUT,
+    SEUILS,
+    FONCTIONS_CIBLES,
     json,
     normaliser,
     typeBase,

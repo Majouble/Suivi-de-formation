@@ -1,5 +1,5 @@
-ATELIER — barre : Tableau de bord FPGC | + Ajouter un bloc | ⚙ Réglages du tableau | Publié le <DATE> <HEURE> | Publier | ⋯
-ATELIER — tables proposées : Tableau de bord FPGC
-CONFIG tableau_de_bord : Tableau de bord FPGC (3 blocs)
-LECTURE : Tableau de bord | 2 lignes | Exporter en Word | Stages par académie | Nombre de lignes par Academie_de_formation | Copier Image Word CSV | Academie_de_formation	Nombre de lignes | 1	1 | 2	1 | Total	2
+ATELIER — barre : Pilotage de la formation | + Ajouter un bloc | ⚙ Réglages du tableau | Publié le <DATE> <HEURE> | Publier | ⋯
+ATELIER — tables proposées : Pilotage de la formation
+CONFIG tableau_de_bord : Pilotage de la formation (20 blocs)
+LECTURE : Tableau de bord | 3 lignes | Exporter en Word | Stages clôturés | Nombre de lignes · Statut_du_stage est égal à « Clôturé » | 1 | sur 3 | Personnels formés | Table Candidats_du_stage · Nombre de lignes · Statut est égal à « Formé » | 3
 MESSAGE :

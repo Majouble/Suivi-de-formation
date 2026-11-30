@@ -42,7 +42,8 @@
       validiteRecrutement: a("stages", "Recrutement_valide"),
       validiteEnquete: a("stages", "Enquete_valide"),
       validiteStagiaire: a("candidats", "Lien_valide"),
-      etablissements: !!meta[noms.etablissements] && a("etablissements", "UAI_etablissement") && a("etablissements", "Libelle_departement"),
+      etablissements: !!meta[noms.etablissements] && a("etablissements", "UAI") && a("etablissements", "Code_departement"),
+      departements: !!meta[noms.departements] && a("departements", "Code") && a("departements", "Nom"),
     };
   }
 
@@ -97,10 +98,24 @@
     if (ctx.a("stages", "Departement_de_formation"))
       ponts.push({ table: N.notesModules, col: "Departement_du_stage", type: "Text", formula: "$Enquete.Departement_du_stage" });
     if (ctx.etablissements) {
-      const formuleDep = (colUai) =>
-        `# Département de l'établissement d'affectation (règles d'accès, échelon départemental). ${MEMO}.\nif not $${colUai}:\n  return None\ne = ${N.etablissements}.lookupOne(UAI_etablissement=$${colUai})\nreturn e.Libelle_departement if e else None`;
+      // nom du département d'un établissement, tel que l'écrit le référentiel des départements (comptes DSDEN) ;
+      // à défaut, libellé de l'annuaire de l'éducation
+      const nomDep = ctx.departements
+        ? (codeExpr) => `d = ${N.departements}.lookupOne(Code=${codeExpr})\nreturn d.Nom if d else None`
+        : null;
+      ponts.push({
+        table: N.etablissements,
+        col: "Departement_nom",
+        type: "Text",
+        formula: nomDep ? `# Nom du département (référentiel des départements). ${MEMO}.\n${nomDep("$Code_departement")}` : `# ${MEMO}.\nreturn $Libelle_departement`,
+      });
       if (ctx.a("annuaire", "UAI_etablissement_d_affectation"))
-        ponts.push({ table: N.annuaire, col: "Departement_d_affectation", type: "Text", formula: formuleDep("UAI_etablissement_d_affectation") });
+        ponts.push({
+          table: N.annuaire,
+          col: "Departement_d_affectation",
+          type: "Text",
+          formula: `# Département de l'établissement d'affectation (règles d'accès, échelon départemental). ${MEMO}.\nif not $UAI_etablissement_d_affectation:\n  return None\ne = ${N.etablissements}.lookupOne(UAI=$UAI_etablissement_d_affectation)\nreturn e.Departement_nom if e else None`,
+        });
     }
     return ponts.filter((p) => p.table);
   }
@@ -211,12 +226,30 @@
         national(),
         ...personnel(),
       ]);
-    table("reference", "Référentiel — lecture par le personnel et par les visiteurs munis d'un lien valide", [
-      owner(),
-      national(),
-      { label: "Personnel répertorié (lecture)", formula: C.profil, perms: "+R-CUD" },
-      { label: "Visiteur muni d'un lien valide (lecture)", formula: visiteurValide, perms: "+R-CUD" },
-    ]);
+    const indicateursAcademie = ["Cible_formation", "Postes_couverts", "Taux_de_couverture", "Statut_couverture"];
+    table(
+      "reference",
+      "Référentiel — lecture par le personnel et par les visiteurs munis d'un lien valide",
+      [
+        owner(),
+        national(),
+        { label: "Personnel répertorié (lecture)", formula: C.profil, perms: "+R-CUD" },
+        { label: "Visiteur muni d'un lien valide (lecture)", formula: visiteurValide, perms: "+R-CUD" },
+      ],
+      {
+        columnRules: [
+          {
+            description: "Indicateurs de pilotage d'une académie : visibles de cette académie et du national seulement",
+            colIds: (cols) => cols.filter((c) => indicateursAcademie.includes(c)),
+            rules: [
+              { label: "Propriétaires", formula: C.owner, perms: "+R" },
+              { label: "Équipe nationale", formula: C.national, perms: "+R" },
+              { label: "Autre académie, visiteur", formula: "rec.id != user.Profil.Academie", perms: "-R", memo: memo("indicateurs visibles de la seule académie concernée") },
+            ],
+          },
+        ],
+      },
+    );
     const depAnnuaire = ctx.etablissements && ctx.a("annuaire", "UAI_etablissement_d_affectation") ? C.departement("Departement_d_affectation") : null;
     table("annuaire", "Annuaire — chaque académie (ou département) voit les personnels qui y sont affectés, suppression par le national", [
       owner(),
@@ -235,8 +268,15 @@
       table("etablissements", "Établissements — chaque académie lit et actualise les siens", [
         owner(),
         national(),
-        ...(ctx.a("etablissements", "Academie") ? [{ label: "Académie : ses établissements", formula: C.academie("Academie"), perms: "+CRUD" }] : []),
-        ...(C.departement("Libelle_departement") ? [{ label: "Département : ses établissements (lecture)", formula: C.departement("Libelle_departement"), perms: "+R-CUD" }] : []),
+        ...(ctx.a("etablissements", "Libelle_academie") ? [{ label: "Académie : ses établissements", formula: C.academie("Libelle_academie"), perms: "+CRUD" }] : []),
+        ...(C.departement("Departement_nom") ? [{ label: "Département : ses établissements (lecture)", formula: C.departement("Departement_nom"), perms: "+R-CUD" }] : []),
+      ]);
+    if (ctx.departements)
+      table("departements", "Départements — référentiel et indicateurs : chaque académie voit ses départements, une DSDEN les siens", [
+        owner(),
+        national(),
+        { label: "Académie : ses départements (lecture)", formula: C.academie("Academie"), perms: "+R-CUD" },
+        ...(C.departement("Nom") ? [{ label: "Département : sa ligne (lecture)", formula: C.departement("Nom"), perms: "+R-CUD" }] : []),
       ]);
     if (meta[N.ciblesFonction])
       table("ciblesFonction", "Cibles par fonction — chaque académie gère les siennes", [owner(), national(), { label: "Académie : ses lignes", formula: C.academie("Academie"), perms: "+CRUD" }]);

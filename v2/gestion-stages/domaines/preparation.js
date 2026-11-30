@@ -71,6 +71,8 @@ function renderPreparation(stage) {
 // v2 : département de formation (échelon départemental), formulaires utilisés et validité des liens du stage.
 // Champs affichés seulement si la colonne existe (installation v2 faite).
 function departementsDeLAcademie(academieId) {
+  // référentiel des départements (v2) ; à défaut, liste « Departements » de l'académie dans le référentiel
+  if (DEPARTEMENTS_V2.length) return DEPARTEMENTS_V2.filter((d) => d.Academie === academieId).map((d) => d.Nom).filter(Boolean);
   const ref = byId('Reference', academieId);
   if (!ref || !ref.Departements) return [];
   return String(ref.Departements).split(/[\n;,]+/).map((x) => x.replace(/^\s*[0-9AB]{2,3}\s*[-–]\s*/, '').trim()).filter(Boolean);

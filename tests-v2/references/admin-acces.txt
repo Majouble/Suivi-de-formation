@@ -1,13 +1,13 @@
 AVANT :
-27 écart(s) avec la configuration de référence, 10 colonne(s) pont à créer ou corriger.
+29 écart(s) avec la configuration de référence, 11 colonne(s) pont à créer ou corriger.
 VÉRIFICATIONS :
 Tables indispensables présentes
 Toutes les colonnes utilisées par les règles existent
 Liens à échéance : les règles exigent un lien valide
 3 compte(s) répertorié(s), dont 1 national(aux)
-STATUT : Règles appliquées : 119 règle(s) posée(s), 10 colonne(s) pont. Sauvegarde des anciennes règles dans Config › acces.
+STATUT : Règles appliquées : 127 règle(s) posée(s), 11 colonne(s) pont. Sauvegarde des anciennes règles dans Config › acces.
 APRÈS : Les règles du document sont conformes à la configuration de référence.
-RÈGLES : 116 | ATTRIBUTS : StageRecrutement, Profil, Stagiaire, StageSatisfaction
+RÈGLES : 124 | ATTRIBUTS : StageRecrutement, Profil, Stagiaire, StageSatisfaction
 BD_Stages2 :
   [table] (user.LinkKey.UUID and user.LinkKey.UUID == rec.UUID and rec.Recrutement_valide) or (user.LinkKey.SatisfactionUUID and user.LinkKey.SatisfactionUUID == rec.Satisfaction_UUID and rec.Enquete_valide) or (user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.Stage == rec.id) → +R
   [table] user.Access in [OWNER] and not (user.LinkKey.UUID or user.LinkKey.SatisfactionUUID or user.LinkKey.CandidatUUID) → +CRUD
@@ -49,7 +49,7 @@ Document :
   [table] (tous les autres) →
   [table] (tous les autres) →
   [table] user.Access != OWNER → -CRUDS
-PONTS : Candidats_du_stage.Academie_du_stage : Ref:Reference = $Stage.Academie_de_formation | Planning_du_stage.Departement_du_stage : Text = $Stage.Departement_de_formation | Utilisateurs.Est_national : Bool = $Echelon == "National" or ($Academie.Academie or "").strip().lower() == "national" | Annuaire_FPGC.Departement_d_affectation : Text = return e.Libelle_departement if e else None
+PONTS : Candidats_du_stage.Academie_du_stage : Ref:Reference = $Stage.Academie_de_formation | Planning_du_stage.Departement_du_stage : Text = $Stage.Departement_de_formation | Utilisateurs.Est_national : Bool = $Echelon == "National" or ($Academie.Academie or "").strip().lower() == "national" | Annuaire_FPGC.Departement_d_affectation : Text = return e.Departement_nom if e else None
 SAUVEGARDE : 2 règle(s) sauvegardée(s)
 SCHEMA PUBLIC : BD_Stages2, Candidats_du_stage, Config, Emargement_du_stage, Enquete_de_satisfaction, Formulaires, Intervenants_du_stage, Modules_de_formation, Parametres_widget, Planning_du_stage, Reference, Satisfaction_modules
 RELECTURE : Les règles du document sont conformes à la configuration de référence.

@@ -20,16 +20,21 @@
   const S = window.Socle;
 
   // Description Grist d'une colonne attendue (AddColumn) : type réel, formule ou formule d'initialisation, choix
-  function descriptionColonne(definition, contexte) {
+  function descriptionColonne(definition, contexte, famille) {
     const type = S.typeAttendu(definition, contexte.noms);
     const description = { type, isFormula: false, formula: "" };
     if (definition.formule) {
       description.isFormula = true;
-      description.formula = S.formuleDe(definition.formule, contexte);
+      description.formula = S.formuleDe(definition.formule, contexte, famille);
     } else if (definition.init) {
-      description.formula = S.formuleDe(definition.init, contexte);
+      description.formula = S.formuleDe(definition.init, contexte, famille);
     }
-    if (definition.choix) description.widgetOptions = S.json({ choices: definition.choix });
+    const options = {};
+    if (definition.choix) options.choices = definition.choix;
+    // couleurs des choix (repères bon / à surveiller / critique) : reprises par le tableau de bord
+    if (definition.couleurs) options.choiceOptions = Object.fromEntries(Object.entries(definition.couleurs).map(([k, c]) => [k, { fillColor: c }]));
+    if (/^Taux_/.test(definition.id)) Object.assign(options, { decimals: 1, maxDecimals: 1 });
+    if (Object.keys(options).length) description.widgetOptions = S.json(options);
     return description;
   }
 
@@ -78,7 +83,7 @@
           detail: S.TABLES[famille].libelle,
           actions: [
             ["AddRawTable", nom],
-            ...colonnes.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx)]),
+            ...colonnes.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
             ["RemoveColumn", nom, "A"],
             ["RemoveColumn", nom, "B"],
             ["RemoveColumn", nom, "C"],
@@ -92,17 +97,43 @@
             groupe: "Tables du socle",
             titre: `Compléter la table ${nom}`,
             detail: manquantes.map((c) => c.id).join(", "),
-            actions: manquantes.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx)]),
+            actions: manquantes.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
           });
       }
     }
 
     /* 2. Tables métier : créées seulement dans un document vierge (avec leur page) ; sinon colonnes manquantes */
     const assoc = S.associations(meta, config);
-    for (const [famille, t] of Object.entries(S.TABLES)) {
+    // ordre de création : une colonne formule n'est créée qu'après les colonnes qu'elle lit (indicateurs agrégés
+    // des académies, départements et objectifs après ceux des établissements et des stages)
+    const ORDRE_FIN = ["etablissements", "departements", "reference", "objectifs"];
+    const familles = Object.keys(S.TABLES).filter((f) => !ORDRE_FIN.includes(f)).concat(ORDRE_FIN);
+    // une formule qui lit une table absente du document n'est pas proposée (elle serait en erreur)
+    const tablesPrevues = () => new Set([...Object.keys(meta), ...etapes.flatMap((e) => e.actions.filter((a) => a[0] === "AddRawTable" || a[0] === "AddTable").map((a) => a[1]))]);
+    const tablesLues = (formule) => Object.entries(noms).filter(([, nom]) => formule.includes(`${nom}.lookup`)).map(([, nom]) => nom);
+    for (const famille of familles) {
+      const t = S.TABLES[famille];
       if (t.technique) continue;
       const nom = noms[famille],
         definitions = S.COLONNES[famille];
+      if (!meta[nom] && t.creerAuto) {
+        // référentiel créé par le socle (sans page, comme les tables techniques), puis rempli (étape « Données »)
+        tablesCreees.add(famille);
+        ajouter({
+          id: `table-${nom}`,
+          groupe: "Tables du suivi",
+          titre: `Créer la table ${nom}`,
+          detail: t.libelle,
+          actions: [
+            ["AddRawTable", nom],
+            ...definitions.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
+            ["RemoveColumn", nom, "A"],
+            ["RemoveColumn", nom, "B"],
+            ["RemoveColumn", nom, "C"],
+          ],
+        });
+        continue;
+      }
       if (!meta[nom]) {
         ajouter({
           id: `table-${nom}`,
@@ -111,27 +142,44 @@
           detail: `${t.libelle} — absente du document. À ne créer que pour un document neuf : si la table existe sous un autre nom, indiquez ce nom dans la carte « Noms des tables ».`,
           coche: false,
           actions: [
-            ["AddTable", nom, definitions.map((c) => ({ id: c.id, ...descriptionColonne(c, ctx), widgetOptions: undefined }))],
+            ["AddTable", nom, definitions.map((c) => ({ id: c.id, ...descriptionColonne(c, ctx, famille), widgetOptions: undefined }))],
             ...definitions.filter((c) => c.choix).map((c) => ["ModifyColumn", nom, c.id, { widgetOptions: S.json({ choices: c.choix }) }]),
           ],
         });
         continue;
       }
-      const aCreer = definitions.filter((c) => c.creer && !assoc[famille][c.id].col);
+      const prevues = tablesPrevues();
+      const sansSource = [];
+      const aCreer = definitions.filter((c) => {
+        if (!c.creer || assoc[famille][c.id].col) return false;
+        if (!c.formule) return true;
+        const manquantes = tablesLues(S.formuleDe(c.formule, ctx, famille)).filter((x) => !prevues.has(x));
+        if (manquantes.length) sansSource.push(`${c.id} (table ${manquantes.join(", ")} absente)`);
+        return !manquantes.length;
+      });
+      if (sansSource.length)
+        ajouter({
+          id: `sans-source-${nom}`,
+          groupe: "À vérifier",
+          manuel: true,
+          coche: false,
+          titre: `${nom} : ${sansSource.length} indicateur${sansSource.length > 1 ? "s" : ""} non créé${sansSource.length > 1 ? "s" : ""}`,
+          detail: `${sansSource.join(" ; ")}. Ils seront proposés quand la table existera.`,
+        });
       if (aCreer.length)
         ajouter({
           id: `cols-${nom}`,
           groupe: "Colonnes du suivi",
           titre: `Ajouter ${aCreer.length} colonne${aCreer.length > 1 ? "s" : ""} à ${nom}`,
           detail: aCreer.map((c) => c.id + (c.libelle ? ` (${c.libelle})` : "")).join(", "),
-          actions: aCreer.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx)]),
+          actions: aCreer.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
         });
       // formules du socle dépassées (lien d'une page créée depuis, durée de validité changée)
       const aJour = definitions.filter((c) => {
         const a = assoc[famille][c.id];
         if (!a.col || !c.formule) return false;
         const colMeta = meta[nom].colonnes[a.col];
-        return colMeta.isFormula && colMeta.formula.includes(MARQUE_FORMULE) && colMeta.formula !== S.formuleDe(c.formule, ctx);
+        return colMeta.isFormula && colMeta.formula.includes(MARQUE_FORMULE) && colMeta.formula !== S.formuleDe(c.formule, ctx, famille);
       });
       if (aJour.length)
         ajouter({
@@ -139,7 +187,7 @@
           groupe: "Colonnes du suivi",
           titre: `Mettre à jour ${aJour.length} formule${aJour.length > 1 ? "s" : ""} de ${nom}`,
           detail: aJour.map((c) => c.id).join(", "),
-          actions: aJour.map((c) => ["ModifyColumn", nom, assoc[famille][c.id].col, { formula: S.formuleDe(c.formule, ctx) }]),
+          actions: aJour.map((c) => ["ModifyColumn", nom, assoc[famille][c.id].col, { formula: S.formuleDe(c.formule, ctx, famille) }]),
         });
       // types différents : à corriger dans Grist (jamais par l'installation)
       const ecarts = definitions.filter((c) => assoc[famille][c.id].ecart);
@@ -195,25 +243,27 @@
         configCle: "pages",
         configValeur: { ...pages, ...pagesV1 },
       });
-    // premier tableau de bord commun (repris du modèle de PRISME), sur la table des stages ; à compléter dans l'atelier
-    if (!valeurs.tableau_de_bord && meta[noms.stages]) {
-      const bloc = (id, titre, col) => ({ id, type: "cross", title: titre, measure: { agg: "count" }, rows: { col }, cols: { col: "" }, conds: [], view: "table" });
-      const blocs = {
-        name: "Tableau de bord FPGC",
-        filters: [],
-        blocks: [
-          bloc("stages-academie", "Stages par académie", "Academie_de_formation"),
-          bloc("stages-statut", "Stages par statut", "Statut_du_stage"),
-          bloc("stages-niveau", "Stages par niveau", "Niveau_du_stage"),
-        ],
+    // tableau de bord « Pilotage de la formation » (reprise du pilotage académique de la v1) : ajouté au tableau de bord
+    // commun s'il n'y figure pas encore ; ses blocs dépendent des colonnes d'indicateurs créées ci-dessus
+    const tdb = valeurs.tableau_de_bord || { tableaux: [] };
+    if (meta[noms.stages] && S.blocsPilotage && !(tdb.tableaux || []).some((t) => t.id === S.TABLEAU_PILOTAGE_ID)) {
+      const prevues = new Set([...Object.keys(meta), ...etapes.flatMap((e) => e.actions.filter((a) => a[0] === "AddRawTable" || a[0] === "AddTable").map((a) => a[1]))]);
+      const colonnesPrevues = (famille) => {
+        const nom = noms[famille],
+          cols = new Set(Object.keys((meta[nom] || { colonnes: {} }).colonnes));
+        for (const e of etapes) for (const a of e.actions) if (a[0] === "AddColumn" && a[1] === nom) cols.add(a[2]);
+        for (const [canon, x] of Object.entries(assoc[famille] || {})) if (x.col) cols.add(canon);
+        return cols;
       };
+      const blocs = S.blocsPilotage(noms, (f) => prevues.has(noms[f]), (f, c) => colonnesPrevues(f).has(c));
+      const tableau = { id: S.TABLEAU_PILOTAGE_ID, nom: "Pilotage de la formation", table: noms.stages, brouillon: blocs, publie: blocs, publie_le: new Date().toISOString() };
       ajouter({
         id: "config-tableau-de-bord",
         groupe: "Réglages",
-        titre: "Créer un premier tableau de bord commun",
-        detail: "Trois tableaux sur les stages (par académie, statut et niveau), publiés. À compléter dans l'onglet Tableau de bord ; chaque compte n'y voit que son périmètre.",
+        titre: `Ajouter le tableau « Pilotage de la formation » (${blocs.blocks.length} blocs)`,
+        detail: "Reprise du pilotage académique de la v1 : chiffres clés, couverture des postes par département et par académie, carte des établissements, formés par fonction, progression annuelle, objectifs prévisionnels, réponse aux enquêtes. Chaque compte n'y voit que son périmètre. Modifiable dans l'onglet Tableau de bord.",
         configCle: "tableau_de_bord",
-        configValeur: { tableaux: [{ id: "principal", nom: "Tableau de bord FPGC", table: noms.stages, brouillon: blocs, publie: blocs, publie_le: new Date().toISOString() }] },
+        configValeur: { ...tdb, tableaux: [tableau, ...(tdb.tableaux || [])] },
       });
     }
     if (!valeurs.acces && (v1.aclSauvegarde || v1.aclTablesAnnexes))
@@ -249,6 +299,36 @@
         titre: `Recopier la configuration ${libelle} dans chaque stage (${aRecopier.length} stage${aRecopier.length > 1 ? "s" : ""})`,
         detail: `Aujourd'hui dans Parametres_widget (« ${cleV1} », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne ${colonne} : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.`,
         actions: aRecopier.map((s) => ["UpdateRecord", stagesNom, s.id, { [colonne]: JSON.stringify(objet[s.id]) }]),
+      });
+    }
+    // référentiel des départements : rempli à partir du fond de carte (commun/geo.js), rattaché aux académies du
+    // référentiel par leur nom (Caen et Rouen → Normandie : départ tranché par la liste Departements de l'académie)
+    const departementsPrevu = !!meta[noms.departements] || tablesCreees.has("departements");
+    if (departementsPrevu && window.Geo && !(contexte.departements || []).length) {
+      const G = window.Geo;
+      const refs = (contexte.references || []).filter((r) => r.Academie);
+      const academieDe = (code) => {
+        const aca = G.DEP_ACA[code];
+        const candidates = refs.filter((r) => G.acaKey(r.Academie) === aca || S.normaliser(r.Academie) === S.normaliser(aca));
+        if (candidates.length <= 1) return candidates[0] ? candidates[0].id : null;
+        const code3 = code.padStart(3, "0");
+        const parListe = candidates.find((r) => new RegExp(`\\b0?${code}\\b|\\b${code3}\\b`, "i").test(String(r.Departements || "")));
+        return (parListe || candidates[0]).id;
+      };
+      const codes = Object.keys(G.DEP_NAMES).sort();
+      const sansAcademie = codes.filter((c) => !academieDe(c));
+      ajouter({
+        id: "departements-remplir",
+        groupe: "Données",
+        titre: `Remplir le référentiel des départements (${codes.length})`,
+        detail: `Codes et noms du fond de carte, rattachés aux académies du référentiel.${sansAcademie.length ? ` Sans académie reconnue : ${sansAcademie.map((c) => G.DEP_NAMES[c]).join(", ")} (à compléter à la main).` : ""} Sert aux comptes départementaux (DSDEN) et aux indicateurs par département.`,
+        actions: [
+          ...codes.map((c) => ["AddRecord", noms.departements, null, { Code: c.padStart(3, "0"), Nom: G.DEP_NAMES[c], Academie: academieDe(c) }]),
+          // mêmes noms proposés dans la liste des départements des comptes (DSDEN)
+          ...(aColonne("utilisateurs", "Departements") || etapes.some((e) => e.actions.some((a) => a[0] === "AddColumn" && a[1] === noms.utilisateurs && a[2] === "Departements"))
+            ? [["ModifyColumn", noms.utilisateurs, assoc.utilisateurs.Departements.col || "Departements", { widgetOptions: S.json({ choices: codes.map((c) => G.DEP_NAMES[c]) }) }]]
+            : []),
+        ],
       });
     }
     const utilisateurs = contexte.utilisateurs || [];

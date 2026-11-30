@@ -6,5 +6,5 @@ RECRUTEMENT — après envoi : Candidature enregistrée | Ce lien vous donnera a
 CANDIDATURE ÉCRITE : [{"Stage":1,"Nom":"VALEUR TEST","Mel":"nouvelle.candidate@ac-lyon.fr","Fonction":"Proviseur","UUID":true}]
 ENQUÊTE — questions : globale,intervenants,contenu,logistique,rythme,duree,recommandation,commentaire,mod_D_finition_de_la_crise
 ENQUÊTE — statut : (absent)
-ENQUÊTE ÉCRITE : [{"Stage":1,"Note_globale":1,"Commentaire":"Très bien"}] | modules : 1
+ENQUÊTE ÉCRITE : [{"Stage":3,"Note_globale":4,"Commentaire":null},{"Stage":3,"Note_globale":5,"Commentaire":null},{"Stage":1,"Note_globale":1,"Commentaire":"Très bien"}] | modules : 1
 ESPACE STAGIAIRE : MARTIN Claire | F1 Lyon décembre — Sous-groupe : A | Mon sous-groupe — A | Claire MARTIN (vous) | Planning | jeudi <DATE> | HORAIRE	TITRE	FORMATEUR / INTERVENANT	MODALITÉ | <HEURE> (1.5 min)	Définition de la crise	Mme Formatrice

@@ -59,7 +59,7 @@ window.grist = { ready(){}, docApi: {
    getOption: async k => opts[k] ?? null,
    setOption: async (k, v) => { opts[k] = v; window.__LOG__.push([['setOption', k, v]]); },
    getOptions: async () => opts, setOptions: async o => Object.assign(opts, o),
-   setCursorPos: async () => {}, getTable: tid => ({ getTableId: async () => tid }),
+   setCursorPos: async () => {}, getTable: tid => ({ getTableId: async () => tid || window.__TABLE_LIEE__ }),
  });
  grist.docApi.listTables = async () => D._grist_Tables.tableId.slice();
  grist.docApi.getAccessToken = async () => ({ token: 't', baseUrl: 'http://localhost/x' });
