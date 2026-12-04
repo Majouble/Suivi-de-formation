@@ -1,0 +1,103 @@
+ERREURS DE FORMULES : aucune
+ÉTABLISSEMENTS :
+  UAI="0690001A" Type_etablissement="Ecole" Cible_formation=1 Postes_couverts=1 Personnels_formes=1 Taux_de_couverture=100 Au_moins_un_forme=true Departement_nom="Rhône"
+  UAI="0690002B" Type_etablissement="Collège" Cible_formation=3 Postes_couverts=2 Personnels_formes=3 Taux_de_couverture=66.7 Au_moins_un_forme=true Departement_nom="Rhône"
+  UAI="0690003C" Type_etablissement="Lycée" Cible_formation=4 Postes_couverts=1 Personnels_formes=1 Taux_de_couverture=25 Au_moins_un_forme=true Departement_nom="Rhône"
+  UAI="0010001D" Type_etablissement="Collège" Cible_formation=3 Postes_couverts=0 Personnels_formes=0 Taux_de_couverture=0 Au_moins_un_forme=false Departement_nom="Ain"
+  UAI="0010002E" Type_etablissement="Collège" Cible_formation=0 Postes_couverts=0 Personnels_formes=0 Taux_de_couverture=null Au_moins_un_forme=false Departement_nom="Ain"
+  UAI="0690099Z" Type_etablissement="Service Administratif" Cible_formation=0 Postes_couverts=0 Personnels_formes=0 Taux_de_couverture=null Au_moins_un_forme=false Departement_nom="Rhône"
+  UAI="0210001F" Type_etablissement="Lycée" Cible_formation=3 Postes_couverts=1 Personnels_formes=1 Taux_de_couverture=33.3 Au_moins_un_forme=true Departement_nom="Côte-d'Or"
+DÉPARTEMENTS (Lyon, Dijon) :
+  Code="001" Nom="Ain" Academie=1 Etablissements_cibles=1 Cible_formation=3 Postes_couverts=0 Personnels_formes=0 Etablissements_avec_forme=0 Taux_de_couverture=0 Statut_couverture="Critique"
+  Code="021" Nom="Côte-d'Or" Academie=2 Etablissements_cibles=1 Cible_formation=3 Postes_couverts=1 Personnels_formes=1 Etablissements_avec_forme=1 Taux_de_couverture=33.3 Statut_couverture="Critique"
+  Code="042" Nom="Loire" Academie=1 Etablissements_cibles=0 Cible_formation=0 Postes_couverts=0 Personnels_formes=0 Etablissements_avec_forme=0 Taux_de_couverture=null Statut_couverture=null
+  Code="069" Nom="Rhône" Academie=1 Etablissements_cibles=3 Cible_formation=8 Postes_couverts=4 Personnels_formes=5 Etablissements_avec_forme=3 Taux_de_couverture=50 Statut_couverture="Critique"
+DÉPARTEMENTS sans académie : Aisne, Allier, Alpes-de-Haute-Provence, Hautes-Alpes, Alpes-Maritimes, Ardèche, Ardennes, Ariège, Aube, Aude, Aveyron, Bouches-du-Rhône, Calvados, Cantal, Charente, Charente-Maritime, Cher, Corrèze, Côtes-d'Armor, Creuse, Dordogne, Doubs, Drôme, Eure, Eure-et-Loir, Finistère, Corse-du-Sud, Haute-Corse, Gard, Haute-Garonne, Gers, Gironde, Hérault, Ille-et-Vilaine, Indre, Indre-et-Loire, Isère, Jura, Landes, Loir-et-Cher, Haute-Loire, Loire-Atlantique, Loiret, Lot, Lot-et-Garonne, Lozère, Maine-et-Loire, Manche, Marne, Haute-Marne, Mayenne, Meurthe-et-Moselle, Meuse, Morbihan, Moselle, Nord, Oise, Orne, Pas-de-Calais, Puy-de-Dôme, Pyrénées-Atlantiques, Hautes-Pyrénées, Pyrénées-Orientales, Bas-Rhin, Haut-Rhin, Haute-Saône, Sarthe, Savoie, Haute-Savoie, Paris, Seine-Maritime, Seine-et-Marne, Yvelines, Deux-Sèvres, Somme, Tarn, Tarn-et-Garonne, Var, Vaucluse, Vendée, Vienne, Haute-Vienne, Vosges, Territoire de Belfort, Essonne, Hauts-de-Seine, Seine-Saint-Denis, Val-de-Marne, Val-d'Oise, Guadeloupe, Martinique, Guyane, La Réunion, Mayotte | total : 101
+ACADÉMIES :
+  Academie="Lyon" Cible_formation=11 Postes_couverts=4 Taux_de_couverture=36.4 Statut_couverture="Critique"
+  Academie="Dijon" Cible_formation=3 Postes_couverts=1 Taux_de_couverture=33.3 Statut_couverture="Critique"
+  Academie="National" Cible_formation=0 Postes_couverts=0 Taux_de_couverture=null Statut_couverture=null
+  Academie=null Cible_formation=null Postes_couverts=null Taux_de_couverture=null Statut_couverture=null
+  Academie=null Cible_formation=null Postes_couverts=null Taux_de_couverture=null Statut_couverture=null
+STAGES :
+  Intitule="F1 Lyon décembre" Annee_scolaire="2026-2027" Stagiaires_formes=0 Reponses_enquete=0 Taux_de_reponse=null Recrutement_valide=true Enquete_valide=true
+  Intitule="F1 Dijon janvier" Annee_scolaire="2026-2027" Stagiaires_formes=0 Reponses_enquete=0 Taux_de_reponse=null Recrutement_valide=true Enquete_valide=true
+  Intitule="F1 Lyon mars 2026" Annee_scolaire="2025-2026" Stagiaires_formes=3 Reponses_enquete=2 Taux_de_reponse=66.7 Recrutement_valide=false Enquete_valide=false
+CANDIDATS (année) : MARTIN:2026-2027:true DURAND:2026-2027:false BERNARD:2025-2026:false PETIT:2025-2026:false BLANC:2025-2026:false
+OBJECTIFS :
+  Annee="2026-2027" Stages_prevus=4 Stages_realises=0 Taux_stages=0 Statut_stages="Critique" Personnels_a_former_prevus=40 Personnels_formes=0 Taux_personnels=0 Statut_personnels="Critique"
+  Annee="2025-2026" Stages_prevus=2 Stages_realises=1 Taux_stages=50 Statut_stages="Critique" Personnels_a_former_prevus=20 Personnels_formes=3 Taux_personnels=15 Statut_personnels="Critique"
+ANNUAIRE (département) : BERNARD:Rhône PETIT:Rhône ROUX:Rhône FAURE:Rhône BLANC:Rhône GIRARD:Côte-d'Or
+TABLEAUX : pilotage (20 blocs)
+LECTURE (86 lignes) :
+  Tableau de bord
+  3 lignes
+  Nom de ce tableau de bord
+  Enregistré dans la table Config (clé tableau_de_bord)
+  Chiffres clés dans le document Word
+  Durées de qualification
+  Sources « Épisodes de qualification (calculés) » et « Durées par établissement (calculées) », calculées à partir des signalements de la table du widget : seuls les jours avec un signalement comptent, chaque jour prend la qualification la plus grave de ses versions (ordre des choix dans Grist), « RAS » ne compte pas.
+  Établissement Qualification
+  Date des faits Date de saisie
+  Nom affiché
+  Classes de durée
+  Choisissez au moins l'établissement, la qualification et une date.
+  Filtres rapides proposés aux lecteurs
+  Ils apparaissent en haut du tableau de bord, hors mode modification. Chaque lecteur filtre pour lui-même, sans changer le tableau de bord des autres.
+  Aucun filtre rapide pour l'instant.
+  Filtres communs à tout le tableau de bord
+  Ces conditions s'appliquent à tous les blocs, en plus des conditions propres à chaque bloc.
+  Aucune condition : toutes les lignes sont prises en compte.
+  Stages clôturés
+  Nombre de lignes · Statut_du_stage est égal à « Clôturé »
+  ⠿
+  1
+  sur 3
+  Personnels formés
+  Table Candidats_du_stage · Nombre de lignes · Statut est égal à « Formé »
+  ⠿
+  3
+  Candidatures en liste d'attente
+  Table Candidats_du_stage · Nombre de lignes · Statut est égal à « Liste d'attente »
+  ⠿
+  0
+  Postes occupés par une personne formée
+  Table Etablissements_education_nationale · Somme de Postes_couverts
+  ⠿
+  5
+  sur 14
+  Établissements avec au moins une personne formée
+  Table Etablissements_education_nationale · Nombre de lignes · Au_moins_un_forme est coché / Oui
+  ⠿
+  4
+  sur 5
+  Satisfaction moyenne (sur 5)
+  Table Enquete_de_satisfaction · Moyenne de Note_globale
+  ⠿
+  4,5
+  Taux de réponse moyen aux enquêtes (%)
+  Moyenne de Taux_de_reponse · Statut_du_stage est égal à « Clôturé »
+  ⠿
+  66,7
+  Taux de couverture des postes par département (%)
+  Table Departements · Maximum de Taux_de_couverture par Nom · Cible_formation > « 0 »
+  ⠿
+  RhôneRhône50Côte-d'OrCôte-d'Or33,3AinAin0NomMaximum de Taux_de_couvertureRhône50Côte-d'Or33,3Ain0Total50Les totaux sont recalculés sur l'ensemble des lignes concernées.Repères par département (bon ≥ 90 %, à surveiller ≥ 70 %)
+  Table Departements · Nombre de lignes par Statut_couverture · Statut_couverture n'est pas vide
+  ⠿
+  3au totalCritique · 3 (100 %)Statut_couvertureNombre de lignesCritique3Total3Taux de couverture des postes par académie (%)
+  Table Reference · Maximum de Taux_de_couverture par Academie · Academie n'est pas vide
+  ⠿
+  LyonLyon36,4DijonDijon33,3NationalNational–AcademieMaximum de Taux_de_couvertureLyon36,4Dijon33,3National–Total36,4Les totaux sont recalculés sur l'ensemble des lignes concernées.Carte des établissements : personnels formés
+  Table Etablissements_education_nationale · Somme de Personnels_formes par UAI · Cible_formation > « 0 »
+  ⠿
+  Paris et petite couronne
+  La Réunion
+  Guyane
+  Guadeloupe
+  Martinique
+  Mayotte12 – 33 établissement(s) sur la carte ; taille des points selon la valeur (jusqu'à 3).1 établissement(s) sans coordonnées utilisables : non placé(s).Personnels formés par fonction
+  Table Annuaire_FPGC · Nombre de lignes par Fonction
+  ⠿
+  6au totalPrincipal · 2 (33,33 %)Adjoint gestionnaire · 1 (16,67 %)Directeur d'école · 1 (16,67 %)Proviseur · 1 (16,67 %)Proviseur adjoint · 1 (16,67 %)FonctionNombre de lignesPrincipal2Adjoint gestionnaire1Directeur d'école1Proviseur1Proviseur adjoint1Total6Stages clôturés par année scolaire
+POINTS SUR LA CARTE : 3

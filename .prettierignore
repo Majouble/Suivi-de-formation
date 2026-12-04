@@ -1,0 +1,6 @@
+# fichiers repris tels quels ou produits
+v2/vendor/
+v2/commun/geo-fond.js
+*.json
+*~
+node_modules

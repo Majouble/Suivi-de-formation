@@ -1,0 +1,334 @@
+/* Suivi FPGC v2 — styles communs des widgets.
+   Charte : inspirée du Système de design de l'État (bleu France, formes nettes sans arrondi), sans bloc-marque
+   (décision du 21/08 et du 30/11). Thème clair ou sombre posé par commun/theme.js (data-theme sur <html>). */
+:root {
+  --fond: #f6f6f6;
+  --carte: #fff;
+  --texte: #161616;
+  --doux: #666;
+  --trait: #ddd;
+  --accent: #000091;
+  --accent-clair: #e3e3fd;
+  --ok: #18753c;
+  --ok-clair: #b8fec9;
+  --alerte: #b34000;
+  --alerte-clair: #ffe9e6;
+  --attention: #716043;
+  --attention-clair: #feecc2;
+  --info-clair: #e8edff;
+  --sur-accent: #fff;
+  /* couleurs nommées du tableau de bord (PRISME) */
+  --x-eeeeee: #eeeeee;
+  --x-eef0ff: #eef0ff;
+  --x-f5f5fe: #f5f5fe;
+  --x-ffffff: #ffffff;
+}
+:root[data-theme="dark"] {
+  --x-eeeeee: #2a2a2a;
+  --x-eef0ff: #21213f;
+  --x-f5f5fe: #1b1b35;
+  --x-ffffff: #1e1e1e;
+  --fond: #161616;
+  --carte: #1e1e1e;
+  --texte: #eee;
+  --doux: #aaa;
+  --trait: #3a3a3a;
+  --accent: #8585f6;
+  --accent-clair: #21213f;
+  --ok: #27a658;
+  --ok-clair: #19362a;
+  --alerte: #ff8d7e;
+  --alerte-clair: #3b2424;
+  --attention: #fcc63a;
+  --attention-clair: #3a3020;
+  --info-clair: #1b1b35;
+  --sur-accent: #000;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    14px/1.45 Marianne,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+header.fpgc {
+  background: var(--carte);
+  border-bottom: 1px solid var(--trait);
+  padding: 12px 16px 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+header.fpgc h1 {
+  font-size: 17px;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marque {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.version {
+  color: var(--doux);
+  font-size: 12px;
+  font-weight: normal;
+}
+.theme-bouton {
+  margin-left: auto;
+  font: inherit;
+  padding: 3px 8px;
+  border: 1px solid var(--trait);
+  background: var(--carte);
+  color: var(--texte);
+  cursor: pointer;
+}
+nav[role="tablist"] {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+nav[role="tablist"] button {
+  border: 0;
+  background: none;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--doux);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+nav[role="tablist"] button[aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+main {
+  padding: 16px;
+  max-width: 1100px;
+}
+main[hidden],
+[hidden] {
+  display: none !important;
+}
+.carte {
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.carte h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.carte h3 {
+  font-size: 14px;
+  margin: 14px 0 6px;
+}
+.aide {
+  color: var(--doux);
+  margin: 0 0 10px;
+}
+.bandeau {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--accent);
+  background: var(--info-clair);
+}
+.bandeau.ok {
+  border-color: var(--ok);
+  background: var(--ok-clair);
+}
+.bandeau.alerte {
+  border-color: var(--alerte);
+  background: var(--alerte-clair);
+}
+.bandeau.attention {
+  border-color: var(--attention);
+  background: var(--attention-clair);
+}
+button.primaire,
+button.secondaire,
+button.danger,
+a.bouton {
+  font: inherit;
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button.primaire {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+button.secondaire,
+a.bouton {
+  background: var(--carte);
+  color: var(--accent);
+}
+button.danger {
+  background: var(--carte);
+  color: var(--alerte);
+  border-color: var(--alerte);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.boutons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.statut {
+  color: var(--doux);
+}
+.statut.ok {
+  color: var(--ok);
+}
+.statut.erreur {
+  color: var(--alerte);
+}
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="search"],
+select,
+textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--trait);
+  border-bottom: 2px solid var(--texte);
+  background: var(--carte);
+  color: var(--texte);
+  max-width: 100%;
+}
+label.champ {
+  display: block;
+  margin: 8px 0;
+}
+label.champ > span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+table.liste {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--carte);
+}
+table.liste th,
+table.liste td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--trait);
+  vertical-align: top;
+}
+table.liste th {
+  font-size: 12px;
+  color: var(--doux);
+  font-weight: 600;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--accent-clair);
+  color: var(--accent);
+}
+.badge.ok {
+  background: var(--ok-clair);
+  color: var(--ok);
+}
+.badge.alerte {
+  background: var(--alerte-clair);
+  color: var(--alerte);
+}
+.badge.attention {
+  background: var(--attention-clair);
+  color: var(--attention);
+}
+.etapes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.etapes li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--trait);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.etapes li .detail {
+  color: var(--doux);
+  font-size: 13px;
+}
+.groupe-titre {
+  font-weight: 700;
+  margin: 14px 0 4px;
+  color: var(--accent);
+}
+.journal {
+  font-size: 13px;
+  padding-left: 18px;
+}
+.journal .ok {
+  color: var(--ok);
+}
+.journal .erreur {
+  color: var(--alerte);
+}
+code,
+pre {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+pre {
+  background: var(--fond);
+  border: 1px solid var(--trait);
+  padding: 8px;
+  overflow: auto;
+  max-height: 320px;
+}
+.pied-version {
+  position: fixed;
+  right: 6px;
+  bottom: 4px;
+  font-size: 10px;
+  color: var(--doux);
+  opacity: 0.6;
+  pointer-events: none;
+}
+@media print {
+  header.fpgc nav,
+  .theme-bouton,
+  .boutons,
+  .pied-version {
+    display: none;
+  }
+}

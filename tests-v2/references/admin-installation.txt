@@ -1,0 +1,142 @@
+VERSION : v2.0.0-alpha.1 (<DATE>)
+PLAN :
+23 actions proposées. Rien n'est renommé ni supprimé, et la v1 continue de fonctionner. Essayez d'abord sur une copie du document.
+Tables du socle
+Créer la table Config
+Réglages (Config)
+Créer la table Administration
+Page d'administration
+Créer la table Formulaires
+Formulaires
+Colonnes du suivi
+Ajouter 3 colonnes à Utilisateurs
+Echelon (Échelon), Departements (Départements (échelon départemental)), Actif
+Ajouter 16 colonnes à BD_Stages2
+Departement_de_formation (Département de formation (nom, comme dans l’annuaire de l’éducation)), Formulaire_recrutement, Formulaire_enquete (Formulaire d'enquête), Config_recrutement (Configuration du recrutement (JSON)), Config_enquete (Configuration de l'enquête (JSON)), Sous_groupes (Sous-groupes (JSON)), Recrutement_jusqu_au (Recrutement ouvert jusqu'au), Enquete_jusqu_au (Enquête ouverte jusqu'au), Recrutement_valide, Enquete_valide, Lien_recrutement, Lien_enquete, Annee_scolaire (Année scolaire), Stagiaires_formes (Stagiaires formés), Reponses_enquete (Réponses à l'enquête), Taux_de_reponse (Taux de réponse à l'enquête (%))
+Ajouter 6 colonnes à Candidats_du_stage
+Lien_expire_le (Lien personnel valable jusqu'au (si prolongé)), Lien_valide, Lien_espace (Lien de l'espace stagiaire), Auteur, Cree_le (Créé le), Annee_scolaire (Année scolaire du stage)
+Ajouter 1 colonne à Intervenants_du_stage
+Couleur
+Ajouter 1 colonne à Planning_du_stage
+Sous_groupe
+Ajouter 1 colonne à Emargement_du_stage
+Auteur
+Ajouter 6 colonnes à Etablissements_education_nationale
+Libelle_nature (Libellé de nature), Cible_formation (Postes à former (cible)), Postes_couverts (Postes occupés par une personne formée), Personnels_formes (Personnels formés affectés), Taux_de_couverture (Taux de couverture (%)), Au_moins_un_forme (Au moins une personne formée)
+Ajouter 4 colonnes à Reference
+Cible_formation (Postes à former (cible)), Postes_couverts (Postes occupés par une personne formée), Taux_de_couverture (Taux de couverture (%)), Statut_couverture (Repère)
+Ajouter 6 colonnes à Objectifs_previsionnels
+Stages_realises (Stages clôturés), Personnels_formes (Personnels formés), Taux_stages (Réalisation des stages (%)), Taux_personnels (Réalisation des personnels à former (%)), Statut_stages (Repère stages), Statut_personnels (Repère personnels)
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+Tables du suivi
+Créer la table Departements
+Départements (référentiel, indicateurs)
+Réglages
+Enregistrer les réglages généraux
+Validité des liens après le stage : 30 jours. Lien de décharge repris de la v1. Adresse du document reprise de la v1.
+Reprendre les numéros de pages de la v1
+recrutement : page 12, stagiaire : page 14, enquete : page 15. Ils servent aux liens calculés par Grist (recrutement, enquête, espace stagiaire).
+Ajouter le tableau « Pilotage de la formation » (20 blocs)
+Reprise du pilotage académique de la v1 : chiffres clés, couverture des postes par département et par académie, carte des établissements, formés par fonction, progression annuelle, objectifs prévisionnels, réponse aux enquêtes. Chaque compte n'y voit que son périmètre. Modifiable dans l'onglet Tableau de bord.
+Données
+Recopier la configuration du recrutement dans chaque stage (1 stage)
+Aujourd'hui dans Parametres_widget (« formulaireConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_recrutement : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
+Recopier la configuration de l'enquête dans chaque stage (1 stage)
+Aujourd'hui dans Parametres_widget (« satisfactionConfig », un seul objet pour tous les stages). Chaque stage reçoit sa partie dans la colonne Config_enquete : une académie ne peut plus modifier la configuration d'une autre. La v1 continue de lire Parametres_widget.
+Remplir le référentiel des départements (101)
+Codes et noms du fond de carte, rattachés aux académies du référentiel. Sans académie reconnue : Aisne, Allier, Alpes-de-Haute-Provence, Hautes-Alpes, Alpes-Maritimes, Ardèche, Ardennes, Ariège, Aube, Aude, Aveyron, Bouches-du-Rhône, Calvados, Cantal, Charente, Charente-Maritime, Cher, Corrèze, Côtes-d'Armor, Creuse, Dordogne, Doubs, Drôme, Eure, Eure-et-Loir, Finistère, Corse-du-Sud, Haute-Corse, Gard, Haute-Garonne, Gers, Gironde, Hérault, Ille-et-Vilaine, Indre, Indre-et-Loire, Isère, Jura, Landes, Loir-et-Cher, Haute-Loire, Loire-Atlantique, Loiret, Lot, Lot-et-Garonne, Lozère, Maine-et-Loire, Manche, Marne, Haute-Marne, Mayenne, Meurthe-et-Moselle, Meuse, Morbihan, Moselle, Nord, Oise, Orne, Pas-de-Calais, Puy-de-Dôme, Pyrénées-Atlantiques, Hautes-Pyrénées, Pyrénées-Orientales, Bas-Rhin, Haut-Rhin, Haute-Saône, Sarthe, Savoie, Haute-Savoie, Paris, Seine-Maritime, Seine-et-Marne, Yvelines, Deux-Sèvres, Somme, Tarn, Tarn-et-Garonne, Var, Vaucluse, Vendée, Vienne, Haute-Vienne, Vosges, Territoire de Belfort, Essonne, Hauts-de-Seine, Seine-Saint-Denis, Val-de-Marne, Val-d'Oise, Guadeloupe, Martinique, Guyane, La Réunion, Mayotte (à compléter à la main). Sert aux comptes départementaux (DSDEN) et aux indicateurs par département.
+Indiquer l'échelon de 3 comptes
+Compte rattaché à l'académie « National » : échelon National ; les autres : Académique. Les DSDEN se déclarent ensuite à la main (échelon Départemental et départements).
+Créer les formulaires par défaut (recrutement et enquête)
+Questions de la v1, modifiables ensuite dans l'onglet Formulaires sans toucher au code.
+Créer 16 colonnes de questions dans Candidats_du_stage
+Grade_long, Discipline_d_exercice, Date_de_naissance, Lieu_de_naissance, Telephone_portable, Mode_transport, Gare_arrivee, Vehicule_marque_modele_couleur, Vehicule_immatriculation, Date_heure_arrivee, Date_heure_depart, Besoin_hebergement, Regime_alimentaire, Droit_a_limage, Taille_haut_treillis, Taille_pantalon_treillis. Questions des formulaires sans colonne dans ce document : leurs réponses seraient ignorées.
+Créer 3 colonnes de questions dans Enquete_de_satisfaction
+Rythme_adapte, Duree_adaptee, Recommanderiez_vous. Questions des formulaires sans colonne dans ce document : leurs réponses seraient ignorées.
+JOURNAL :
+Dernière application
+✓ Créer la table Config
+✓ Créer la table Administration
+✓ Créer la table Formulaires
+✓ Ajouter 3 colonnes à Utilisateurs
+✓ Ajouter 16 colonnes à BD_Stages2
+✓ Ajouter 6 colonnes à Candidats_du_stage
+✓ Ajouter 1 colonne à Intervenants_du_stage
+✓ Ajouter 1 colonne à Planning_du_stage
+✓ Ajouter 1 colonne à Emargement_du_stage
+✓ Ajouter 6 colonnes à Etablissements_education_nationale
+✓ Créer la table Departements
+✓ Ajouter 4 colonnes à Reference
+✓ Ajouter 6 colonnes à Objectifs_previsionnels
+✓ Enregistrer les réglages généraux
+✓ Reprendre les numéros de pages de la v1
+✓ Ajouter le tableau « Pilotage de la formation » (20 blocs)
+✓ Recopier la configuration du recrutement dans chaque stage (1 stage)
+✓ Recopier la configuration de l'enquête dans chaque stage (1 stage)
+✓ Remplir le référentiel des départements (101)
+✓ Indiquer l'échelon de 3 comptes
+✓ Créer les formulaires par défaut (recrutement et enquête)
+✓ Créer 16 colonnes de questions dans Candidats_du_stage
+✓ Créer 3 colonnes de questions dans Enquete_de_satisfaction
+STATUT : Appliqué.
+APRÈS :
+Le document a tout ce que le socle peut installer. 1 point à vérifier ou corriger dans Grist (ci-dessous).
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+COLONNES V1 DISPARUES : aucune
+TABLES CRÉÉES : Config, Administration, Formulaires, Departements
+CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https://exemple.fr/decharge.pdf","urlDocument":"https://grist.numerique.gouv.fr/o/docs/abc123"}],["pages",{"recrutement":12,"stagiaire":14,"enquete":15}],["tableau_de_bord",{"tableaux":[{"id":"pilotage","nom":"Pilotage de la formation","table":"BD_Stages2","brouillon":{"name":"Pilotage de la formation","filters":[],"blocks":[{"id":"k-stages","type":"tile","title":"Stages programmés","measure":{"agg":"count"},"conds":[]},{"id":"k-stages-clos","type":"tile","title":"Stages clôturés","measure":{"agg":"count"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"card":{"sub":"k-stages","subWord":"sur"}},{"id":"k-formes","type":"tile","title":"Personnels formés","source":"Candidats_du_stage","measure":{"agg":"count"},"conds":[{"col":"Statut","op":"eq","val":"Formé"}]},{"id":"k-attente","type":"tile","title":"Candidatures en liste d'attente","source":"Candidats_du_stage","measure":{"agg":"count"},"conds":[{"col":"Statut","op":"eq","val":"Liste d'attente"}]},{"id":"k-cible","type":"tile","title":"Postes à former (cible)","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Cible_formation"},"conds":[]},{"id":"k-couverts","type":"tile","title":"Postes occupés par une personne formée","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Postes_couverts"},"conds":[],"card":{"sub":"k-cible","subWord":"sur"}},{"id":"k-etabs","type":"tile","title":"Établissements concernés","source":"Etablissements_education_nationale","measure":{"agg":"count"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}]},{"id":"k-etabs-formes","type":"tile","title":"Établissements avec au moins une personne formée","source":"Etablissements_education_nationale","measure":{"agg":"count"},"conds":[{"col":"Au_moins_un_forme","op":"true","val":""}],"card":{"sub":"k-etabs","subWord":"sur"}},{"id":"k-satisfaction","type":"tile","title":"Satisfaction moyenne (sur 5)","source":"Enquete_de_satisfaction","measure":{"agg":"avg","col":"Note_globale"},"conds":[]},{"id":"k-reponse","type":"tile","title":"Taux de réponse moyen aux enquêtes (%)","measure":{"agg":"avg","col":"Taux_de_reponse"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}]},{"id":"couverture-dep","type":"cross","title":"Taux de couverture des postes par département (%)","source":"Departements","measure":{"agg":"max","col":"Taux_de_couverture"},"rows":{"col":"Nom","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}],"view":"both","chart":"barh","sort":"value","top":40},{"id":"reperes-dep","type":"cross","title":"Repères par département (bon ≥ 90 %, à surveiller ≥ 70 %)","source":"Departements","measure":{"agg":"count"},"rows":{"col":"Statut_couverture","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_couverture","op":"nempty","val":""}],"view":"both","chart":"pie","sort":"value","top":40},{"id":"couverture-aca","type":"cross","title":"Taux de couverture des postes par académie (%)","source":"Reference","measure":{"agg":"max","col":"Taux_de_couverture"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Academie","op":"nempty","val":""}],"view":"both","chart":"barh","sort":"value","top":40},{"id":"carte-etabs","type":"cross","title":"Carte des établissements : personnels formés","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Personnels_formes"},"rows":{"col":"UAI","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}],"view":"chart","chart":"points","sort":"value","top":100000},{"id":"fonctions","type":"cross","title":"Personnels formés par fonction","source":"Annuaire_FPGC","measure":{"agg":"count"},"rows":{"col":"Fonction","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[],"view":"both","chart":"pie","sort":"value","top":40},{"id":"progression-stages","type":"cross","title":"Stages clôturés par année scolaire","measure":{"agg":"count"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"view":"both","chart":"barv","sort":"key","top":40},{"id":"progression-formes","type":"cross","title":"Personnels formés par année scolaire","source":"Candidats_du_stage","measure":{"agg":"count"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut","op":"eq","val":"Formé"}],"view":"both","chart":"barv","sort":"key","top":40},{"id":"objectifs-stages","type":"cross","title":"Réalisation des stages prévus (%)","source":"Objectifs_previsionnels","measure":{"agg":"max","col":"Taux_stages"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"Annee","grain":"jour"},"conds":[],"view":"table","chart":"barh","sort":"value","top":40},{"id":"objectifs-personnels","type":"cross","title":"Réalisation des personnels à former prévus (%)","source":"Objectifs_previsionnels","measure":{"agg":"max","col":"Taux_personnels"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"Annee","grain":"jour"},"conds":[],"view":"table","chart":"barh","sort":"value","top":40},{"id":"reponse-annee","type":"cross","title":"Taux de réponse moyen aux enquêtes par année scolaire (%)","measure":{"agg":"avg","col":"Taux_de_reponse"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"view":"both","chart":"barv","sort":"key","top":40}]},"publie":{"name":"Pilotage de la formation","filters":[],"blocks":[{"id":"k-stages","type":"tile","title":"Stages programmés","measure":{"agg":"count"},"conds":[]},{"id":"k-stages-clos","type":"tile","title":"Stages clôturés","measure":{"agg":"count"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"card":{"sub":"k-stages","subWord":"sur"}},{"id":"k-formes","type":"tile","title":"Personnels formés","source":"Candidats_du_stage","measure":{"agg":"count"},"conds":[{"col":"Statut","op":"eq","val":"Formé"}]},{"id":"k-attente","type":"tile","title":"Candidatures en liste d'attente","source":"Candidats_du_stage","measure":{"agg":"count"},"conds":[{"col":"Statut","op":"eq","val":"Liste d'attente"}]},{"id":"k-cible","type":"tile","title":"Postes à former (cible)","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Cible_formation"},"conds":[]},{"id":"k-couverts","type":"tile","title":"Postes occupés par une personne formée","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Postes_couverts"},"conds":[],"card":{"sub":"k-cible","subWord":"sur"}},{"id":"k-etabs","type":"tile","title":"Établissements concernés","source":"Etablissements_education_nationale","measure":{"agg":"count"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}]},{"id":"k-etabs-formes","type":"tile","title":"Établissements avec au moins une personne formée","source":"Etablissements_education_nationale","measure":{"agg":"count"},"conds":[{"col":"Au_moins_un_forme","op":"true","val":""}],"card":{"sub":"k-etabs","subWord":"sur"}},{"id":"k-satisfaction","type":"tile","title":"Satisfaction moyenne (sur 5)","source":"Enquete_de_satisfaction","measure":{"agg":"avg","col":"Note_globale"},"conds":[]},{"id":"k-reponse","type":"tile","title":"Taux de réponse moyen aux enquêtes (%)","measure":{"agg":"avg","col":"Taux_de_reponse"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}]},{"id":"couverture-dep","type":"cross","title":"Taux de couverture des postes par département (%)","source":"Departements","measure":{"agg":"max","col":"Taux_de_couverture"},"rows":{"col":"Nom","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}],"view":"both","chart":"barh","sort":"value","top":40},{"id":"reperes-dep","type":"cross","title":"Repères par département (bon ≥ 90 %, à surveiller ≥ 70 %)","source":"Departements","measure":{"agg":"count"},"rows":{"col":"Statut_couverture","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_couverture","op":"nempty","val":""}],"view":"both","chart":"pie","sort":"value","top":40},{"id":"couverture-aca","type":"cross","title":"Taux de couverture des postes par académie (%)","source":"Reference","measure":{"agg":"max","col":"Taux_de_couverture"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Academie","op":"nempty","val":""}],"view":"both","chart":"barh","sort":"value","top":40},{"id":"carte-etabs","type":"cross","title":"Carte des établissements : personnels formés","source":"Etablissements_education_nationale","measure":{"agg":"sum","col":"Personnels_formes"},"rows":{"col":"UAI","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Cible_formation","op":"gt","val":"0"}],"view":"chart","chart":"points","sort":"value","top":100000},{"id":"fonctions","type":"cross","title":"Personnels formés par fonction","source":"Annuaire_FPGC","measure":{"agg":"count"},"rows":{"col":"Fonction","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[],"view":"both","chart":"pie","sort":"value","top":40},{"id":"progression-stages","type":"cross","title":"Stages clôturés par année scolaire","measure":{"agg":"count"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"view":"both","chart":"barv","sort":"key","top":40},{"id":"progression-formes","type":"cross","title":"Personnels formés par année scolaire","source":"Candidats_du_stage","measure":{"agg":"count"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut","op":"eq","val":"Formé"}],"view":"both","chart":"barv","sort":"key","top":40},{"id":"objectifs-stages","type":"cross","title":"Réalisation des stages prévus (%)","source":"Objectifs_previsionnels","measure":{"agg":"max","col":"Taux_stages"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"Annee","grain":"jour"},"conds":[],"view":"table","chart":"barh","sort":"value","top":40},{"id":"objectifs-personnels","type":"cross","title":"Réalisation des personnels à former prévus (%)","source":"Objectifs_previsionnels","measure":{"agg":"max","col":"Taux_personnels"},"rows":{"col":"Academie","grain":"jour"},"cols":{"col":"Annee","grain":"jour"},"conds":[],"view":"table","chart":"barh","sort":"value","top":40},{"id":"reponse-annee","type":"cross","title":"Taux de réponse moyen aux enquêtes par année scolaire (%)","measure":{"agg":"avg","col":"Taux_de_reponse"},"rows":{"col":"Annee_scolaire","grain":"jour"},"cols":{"col":"","grain":"jour"},"conds":[{"col":"Statut_du_stage","op":"eq","val":"Clôturé"}],"view":"both","chart":"barv","sort":"key","top":40}]},"publie_le":"<ISO>"}]}]]
+COLONNE BD_Stages2.Recrutement_valide : Bool formule
+# Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.
+aujourdhui = NOW(tz="Europe/Paris").date()
+fin = $Recrutement_jusqu_au
+if not fin and $Date_de_debut_de_session:
+  fin = $Date_de_debut_de_session.date()
+return bool($UUID) and $Statut_du_stage not in ('Clôturé', 'Annulé') and (not fin or aujourdhui <= fin)
+COLONNE BD_Stages2.Lien_recrutement : Text formule
+# Lien recrutement. Socle FPGC v2.
+if not $UUID:
+  return None
+return SELF_HYPERLINK(page=12, LinkKey_UUID=$UUID)
+COLONNE Candidats_du_stage.Lien_valide : Bool formule
+# Lien personnel du stagiaire utilisable (lu par les règles d'accès). Socle FPGC v2.
+aujourdhui = NOW(tz="Europe/Paris").date()
+fin = $Lien_expire_le
+if not fin and $Stage and $Stage.Date_de_fin_de_session:
+  fin = DATEADD($Stage.Date_de_fin_de_session.date(), days=30)
+return bool($UUID_personnel) and (not fin or aujourdhui <= fin)
+COLONNE Candidats_du_stage.Lien_espace : Text formule
+# Lien stagiaire. Socle FPGC v2.
+if not $UUID_personnel:
+  return None
+return SELF_HYPERLINK(page=14, LinkKey_CandidatUUID=$UUID_personnel)
+COLONNE Candidats_du_stage.Auteur : Text donnée
+if user.IsLoggedIn and user.Email and user.Email != 'anon@getgrist.com':
+  return user.Email
+lk = user.LinkKey
+if lk.CandidatUUID:
+  return 'Stagiaire (lien personnel)'
+if lk.UUID:
+  return 'Candidat (lien de recrutement)'
+if lk.SatisfactionUUID:
+  return 'Enquête (lien)'
+return 'Inconnu'
+COLONNE Utilisateurs.Echelon : Choice donnée
+
+STAGES (config recopiée) : [[1,"{\"questions\":[\"fonction\",\"telephone\"]}","{\"modules\":true}"],[2,null,null],[3,null,null]]
+UTILISATEURS : [["lyon@ac-lyon.fr","Académique",true],["dijon@ac-dijon.fr","Académique",true],["national@education.gouv.fr","National",true]]
+PARAMETRES_WIDGET intacte : 7 lignes
+SECONDE INSTALLATION :
+Le document a tout ce que le socle peut installer. 1 point à vérifier ou corriger dans Grist (ci-dessous).
+À corriger dans Grist
+!
+Administration_et_logistique : 4 colonnes d'un autre type que celui attendu
+Nombre_de_personnes_hebergees (Text au lieu de Numeric) ; Nombre_de_personnes_restaurees (Text au lieu de Numeric) ; Cout_hebergement (Text au lieu de Numeric) ; Cout_restauration (Text au lieu de Numeric). Dans Grist : cliquer sur la colonne, panneau de droite, « Type de colonne ». Vérifier ensuite quelques valeurs converties.
+BOUTON APPLIQUER désactivé : true
+PAGE ADMIN : Page « ⚙ Administration » créée. Ouvrez-la depuis la liste des pages.
+SECTION ADMIN : [[102,"https://majouble.github.io/Suivi-de-formation/v2/admin/","Administration"]]

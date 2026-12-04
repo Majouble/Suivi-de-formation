@@ -1,0 +1,332 @@
+/* Suivi FPGC v2 — administration : compléments propres à la page (les styles communs sont dans commun/fpgc.css). */
+.ligne-etape {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.ligne-etape input {
+  margin-top: 3px;
+}
+.ligne-etape .manuel {
+  color: var(--attention);
+  font-weight: 700;
+  width: 16px;
+  text-align: center;
+}
+.grille-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 16px;
+}
+.regles-table {
+  margin: 10px 0;
+  border: 1px solid var(--trait);
+}
+.regles-table summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.regles-table summary .badge {
+  margin-left: 8px;
+}
+.regles-table table {
+  margin: 0;
+}
+.regles-table td:first-child {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-word;
+}
+.verif li {
+  margin: 4px 0;
+}
+.verif .ok::before {
+  content: "✓ ";
+  color: var(--ok);
+}
+.verif .alerte::before {
+  content: "✗ ";
+  color: var(--alerte);
+}
+.verif .attention::before {
+  content: "! ";
+  color: var(--attention);
+}
+
+/* Onglet Tableau de bord : styles repris de PRISME (admin/admin.css, onglet-tdb). */
+main#onglet-tdb {
+  max-width: none;
+  padding: 0;
+}
+#onglet-tdb .tdb-barre-admin {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--x-ffffff);
+  border-bottom: 1px solid var(--trait);
+}
+#onglet-tdb .tdb-barre-admin button {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#onglet-tdb .tdb-barre-admin .primaire {
+  background: var(--accent);
+  color: var(--x-ffffff);
+  border: 1px solid var(--accent);
+}
+#onglet-tdb .tdb-barre-admin .secondaire {
+  background: var(--x-ffffff);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+#onglet-tdb .pastille {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--x-eeeeee);
+}
+#onglet-tdb .pastille.ok {
+  background: var(--ok-clair);
+  color: var(--ok);
+}
+#onglet-tdb .pastille.reco {
+  background: var(--info-clair);
+  color: var(--accent);
+}
+#onglet-tdb .pastille.manque {
+  background: var(--alerte-clair);
+  color: var(--alerte);
+}
+#onglet-tdb .statut {
+  font-size: 13px;
+}
+#onglet-tdb .statut.ok {
+  color: var(--ok);
+}
+#onglet-tdb .statut.err {
+  color: var(--alerte);
+}
+#onglet-tdb .tdb-pages {
+  font-size: 13px;
+  color: var(--doux);
+}
+#onglet-tdb .tdb-aide button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: var(--x-ffffff);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  cursor: pointer;
+}
+#onglet-tdb .tdb-menu-ancre {
+  position: relative;
+}
+#onglet-tdb .tdb-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  background: var(--x-ffffff);
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  min-width: 300px;
+  padding: 6px 0;
+}
+#onglet-tdb .tdb-menu[hidden] {
+  display: none;
+}
+#onglet-tdb .tdb-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 7px 16px;
+  color: var(--texte);
+}
+#onglet-tdb .tdb-menu button:hover {
+  background: var(--accent-clair, var(--x-eef0ff));
+}
+#onglet-tdb .tdb-menu-groupe {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--doux);
+  padding: 10px 16px 2px;
+  font-weight: 600;
+}
+#onglet-tdb .tdb-menu-info {
+  font-size: 12.5px;
+  color: var(--doux);
+  padding: 2px 16px 4px;
+}
+#onglet-tdb .tdb-menu .tdb-pages {
+  display: block;
+}
+#onglet-tdb .tdb-barre-admin select {
+  font: inherit;
+  font-weight: 600;
+  padding: 5px 8px;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+  max-width: 320px;
+}
+#onglet-tdb .tdb-barre-admin .lien {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  padding: 0 4px;
+}
+#onglet-tdb .tdb-panneau {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--x-f5f5fe);
+  border-bottom: 1px solid var(--trait);
+  font-size: 13.5px;
+}
+#onglet-tdb .tdb-panneau[hidden] {
+  display: none;
+}
+#onglet-tdb .tdb-panneau input[type="text"],
+#onglet-tdb .tdb-panneau select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+}
+#onglet-tdb .tdb-panneau button {
+  font: inherit;
+  padding: 5px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#onglet-tdb .tdb-panneau .primaire {
+  background: var(--accent);
+  color: var(--x-ffffff);
+  border: 1px solid var(--accent);
+}
+#onglet-tdb .tdb-panneau .secondaire {
+  background: var(--x-ffffff);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+#onglet-tdb .tdb-panneau .danger {
+  color: var(--alerte);
+  border-color: var(--alerte);
+}
+#onglet-tdb .tdb-panneau .aide {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--doux);
+}
+#onglet-tdb .tdb-pages .lien {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 4px;
+}
+#onglet-tdb .tdb-aide {
+  margin: 8px 16px 0;
+  font-size: 13px;
+  color: var(--doux);
+}
+
+/* Thème clair / sombre (commun/theme.js) : couleurs des règles, valeurs sombres déduites des claires */
+:root {
+  --x-000091: #000091;
+  --x-777777: #777777;
+  --x-8a3b00: #8a3b00;
+  --x-9fbfe0: #9fbfe0;
+  --x-b36b00: #b36b00;
+  --x-bbbbbb: #bbbbbb;
+  --x-c4c4d4: #c4c4d4;
+  --x-c9c9d6: #c9c9d6;
+  --x-ce0500: #ce0500;
+  --x-dddddd: #dddddd;
+  --x-ddddee: #ddddee;
+  --x-e3e3fd: #e3e3fd;
+  --x-e8edff: #e8edff;
+  --x-ececfe: #ececfe;
+  --x-eeeeee: #eeeeee;
+  --x-eef0ff: #eef0ff;
+  --x-f0c36d: #f0c36d;
+  --x-f0f0f0: #f0f0f0;
+  --x-f0f0f4: #f0f0f4;
+  --x-f2f2f2: #f2f2f2;
+  --x-f3f3ff: #f3f3ff;
+  --x-f3fbf5: #f3fbf5;
+  --x-f5f5fe: #f5f5fe;
+  --x-f6f6f6: #f6f6f6;
+  --x-f8f8fb: #f8f8fb;
+  --x-fafafa: #fafafa;
+  --x-fde9d6: #fde9d6;
+  --x-ffe9e9: #ffe9e9;
+  --x-fff3a6: #fff3a6;
+  --x-fff6f4: #fff6f4;
+  --x-fff8e1: #fff8e1;
+  --x-ffffff: #ffffff;
+}
+:root[data-theme="dark"] {
+  --x-000091: #8585f6;
+  --x-777777: #acacac;
+  --x-8a3b00: #f7c098;
+  --x-9fbfe0: #2d3a47;
+  --x-b36b00: #f5c783;
+  --x-bbbbbb: #3c3c3c;
+  --x-c4c4d4: #2f2f37;
+  --x-c9c9d6: #2e2e34;
+  --x-ce0500: #ff5655;
+  --x-dddddd: #353535;
+  --x-ddddee: #1f1f2b;
+  --x-e3e3fd: #21213f;
+  --x-e8edff: #1b1b35;
+  --x-ececfe: #111128;
+  --x-eeeeee: #2c2c2c;
+  --x-eef0ff: #0f1228;
+  --x-f0c36d: #5c4b2b;
+  --x-f0f0f0: #2a2a2a;
+  --x-f0f0f4: #1c1c20;
+  --x-f2f2f2: #1e1e1e;
+  --x-f3f3ff: #0e0e26;
+  --x-f3fbf5: #152218;
+  --x-f5f5fe: #1b1b35;
+  --x-f6f6f6: #161616;
+  --x-f8f8fb: #17171d;
+  --x-fafafa: #242424;
+  --x-fde9d6: #312215;
+  --x-ffe9e9: #2a1010;
+  --x-fff3a6: #453f1a;
+  --x-fff6f4: #26130e;
+  --x-fff8e1: #2d2711;
+  --x-ffffff: #1e1e1e;
+}
+:root[data-theme="dark"] {
+  --fond: #161616;
+  --carte: #1e1e1e;
+  --texte: #cecece;
+  --doux: #a5a5a5;
+  --trait: #353535;
+  --accent: #8585f6;
+  --accent-clair: #21213f;
+  --ok: #27a658;
+  --ok-clair: #183d21;
+  --alerte: #fc8a4a;
+  --alerte-clair: #2b1410;
+  --info-clair: #1b1b35;
+}

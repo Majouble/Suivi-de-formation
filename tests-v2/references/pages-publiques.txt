@@ -1,0 +1,10 @@
+FORMULAIRES : [["Recrutement (par défaut)","Recrutement","Candidats_du_stage",20],["Enquête de satisfaction (par défaut)","Enquête","Enquete_de_satisfaction",8]]
+RECRUTEMENT — titres : F1 Lyon décembre
+RECRUTEMENT — questions : academie,fonction,grade,discipline,date_naissance,lieu_naissance,telephone,transport,transport_gare,transport_vehicule,transport_immat,date_heure_arrivee,date_heure_depart,hebergement,regime,droit_image,taille_haut,taille_pantalon
+RECRUTEMENT — statut : (absent)
+RECRUTEMENT — après envoi : Candidature enregistrée | Ce lien vous donnera accès au planning du stage et à votre émargement une fois votre candidature validée. Il n'est envoyé par aucun autre moyen : notez-le ou enregistrez cette page dans vos favoris — utile si vous fermez la fenêtre ci-dessus sans y cliquer, ou depuis un autre appareil. En cas de perte, l'organisation du stage peut le retrouver pour vous. | Votre candidature a bien été enregistrée. Vous pouvez dès maintenant accéder à votre espace stagiaire, où vous retrouverez le planning et votre émargement une fois votre candidature validée.
+CANDIDATURE ÉCRITE : [{"Stage":1,"Nom":"VALEUR TEST","Mel":"nouvelle.candidate@ac-lyon.fr","Fonction":"Proviseur","UUID":true}]
+ENQUÊTE — questions : globale,intervenants,contenu,logistique,rythme,duree,recommandation,commentaire,mod_D_finition_de_la_crise
+ENQUÊTE — statut : (absent)
+ENQUÊTE ÉCRITE : [{"Stage":3,"Note_globale":4,"Commentaire":null},{"Stage":3,"Note_globale":5,"Commentaire":null},{"Stage":1,"Note_globale":1,"Commentaire":"Très bien"}] | modules : 1
+ESPACE STAGIAIRE : MARTIN Claire | F1 Lyon décembre — Sous-groupe : A | Mon sous-groupe — A | Claire MARTIN (vous) | Planning | jeudi <DATE> | HORAIRE	TITRE	FORMATEUR / INTERVENANT	MODALITÉ | <HEURE> (1.5 min)	Définition de la crise	Mme Formatrice
