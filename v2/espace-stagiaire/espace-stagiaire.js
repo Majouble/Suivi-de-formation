@@ -16,49 +16,31 @@ const STATUTS_EN_ATTENTE = ['Candidat', "Liste d'attente"];
 // Cellule masquée par une règle de colonne : Grist l'envoie sous la forme ['C'] (valeur « censurée »), qui n'est pas vide
 const valeurLisible = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v[0] === 'C');
 
-
-
-
 const ICON_CHEVRON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>';
 
+const FPGC_LS_CLE = 'fpgc_espace_cle_memorisee';
+const FPGC_LS_NOM = 'fpgc_espace_nom_memorise';
+const FPGC_LS_PENDING = 'fpgc_espace_tentative_pendante';
 
-
-const FPGC_LS_CLE = 'fpgc_espace_cle_memorisee'; 
-const FPGC_LS_NOM = 'fpgc_espace_nom_memorise'; 
-const FPGC_LS_PENDING = 'fpgc_espace_tentative_pendante'; 
-
-
-
-
-
-const TABLES = ['Candidats_du_stage', 'BD_Stages2', 'Planning_du_stage', 'Emargement_du_stage', 'Parametres_widget'];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const TABLES_OPTIONNELLES = ['Intervenants_du_stage'];
+const TABLES = ['Candidats_du_stage', 'BD_Stages2', 'Parametres_widget'];
+// planning et émargement : refusés par les règles à un candidat dont la candidature n'est pas encore traitée
+const TABLES_OPTIONNELLES = ['Planning_du_stage', 'Emargement_du_stage', 'Intervenants_du_stage'];
 
 const DB = {};
 
 async function loadTable(tableId) {
   let data;
+  let refusee = false;
   try {
     data = await DocFPGC.fetchTable(tableId);
   } catch (err) {
-    
-    
-    const detail = (err && (err.message || String(err))) || 'erreur inconnue';
-    throw new Error('table ' + tableId + ' : ' + detail);
+    // table refusée par les règles d'accès (lien absent, expiré ou renouvelé) : aucune ligne visible
+    if (!DocFPGC.refuseeParLesRegles(err)) {
+      const detail = (err && (err.message || String(err))) || 'erreur inconnue';
+      throw new Error('table ' + tableId + ' : ' + detail);
+    }
+    data = { id: [] };
+    refusee = true;
   }
   const cols = Object.keys(data).filter((k) => k !== 'id');
   const rows = data.id.map((id, i) => {
@@ -66,7 +48,7 @@ async function loadTable(tableId) {
     cols.forEach((c) => { row[c] = data[c][i]; });
     return row;
   });
-  DB[tableId] = { rows, byId: new Map(rows.map((r) => [r.id, r])) };
+  DB[tableId] = { rows, byId: new Map(rows.map((r) => [r.id, r])), refusee };
   return DB[tableId];
 }
 
@@ -74,16 +56,11 @@ async function loadAll() {
   const results = await Promise.allSettled(TABLES.map(loadTable));
   const echecs = results.filter((r) => r.status === 'rejected').map((r) => r.reason && r.reason.message);
   if (echecs.length) throw new Error(echecs.join(' | '));
-  
-  
+
   await Promise.allSettled(TABLES_OPTIONNELLES.map(loadTable));
 }
 
 function T(tableId) { return (DB[tableId] && DB[tableId].rows) || []; }
-
-
-
-
 
 function escapeHtml(s) {
   return String(s === null || s === undefined || s === false ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,35 +71,16 @@ function fmtDateFr(epoch) {
   return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(epoch * 1000));
 }
 
-
-
 function paramWidgetRaw(cle) {
   const row = T('Parametres_widget').find((r) => r.Cle === cle);
   return row ? row.Valeur : '';
 }
-
-
-
-
-
-
-
-
-
 
 function pageUrlFor(pageId) {
   const doc = (paramWidgetRaw('baseUrlDocument') || '').trim().split('?')[0].split('#')[0].replace(/\/+$/, '');
   const id = (pageId || '').toString().trim();
   return (doc && id) ? `${doc}/p/${id}` : '';
 }
-
-
-
-
-
-
-
-
 
 function lireTentativePendante() {
   try {
@@ -131,8 +89,7 @@ function lireTentativePendante() {
     sessionStorage.removeItem(FPGC_LS_PENDING);
     return JSON.parse(raw);
   } catch (err) {
-    return null; 
-                 
+    return null;
   }
 }
 
@@ -158,42 +115,22 @@ function memoriserCle(cle, nomComplet) {
   } catch (err) {  }
 }
 
-
-
-
-
-
-
 const state = {
-  phase: 'chargement', 
+  phase: 'chargement',
   stage: null,
   stagiaire: null,
-  stagiairesStaff: null, 
+  stagiairesStaff: null,
   erreurChargement: '',
-  erreurConnexion: '', 
-  melSaisi: '', 
-  nomMemorise: '', 
-  avertissementMel: false, 
-                            
+  erreurConnexion: '',
+  melSaisi: '',
+  nomMemorise: '',
+  avertissementMel: false,
 };
 
 function resolveStagiaire() {
   const rows = T('Candidats_du_stage');
   const pending = lireTentativePendante();
 
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   const cleConnue = (pending && pending.motDePasse) || lireCleMemorisee();
   let moi = null;
   if (rows.length === 1) {
@@ -210,10 +147,7 @@ function resolveStagiaire() {
 
   if (moi) {
     state.stagiaire = moi;
-    
-    
-    
-    
+
     state.stage = T('BD_Stages2')[0] || null;
     state.phase = 'espace';
     if (pending && pending.motDePasse) {
@@ -223,52 +157,25 @@ function resolveStagiaire() {
       else oublierCleMemorisee();
       if (pending.mel && state.stagiaire.Mel
           && pending.mel.trim().toLowerCase() !== String(state.stagiaire.Mel).trim().toLowerCase()) {
-        
-        
         state.avertissementMel = true;
       }
     }
     return;
   }
 
-  
-  
-  
   if (pending && pending.auto) {
-    
-    
-    
     oublierCleMemorisee();
     state.phase = 'connexion';
     state.erreurConnexion = "Votre connexion précédente n'est plus valable. Merci de vous reconnecter.";
     return;
   }
   if (pending && !pending.auto) {
-    
     state.phase = 'connexion';
     state.melSaisi = pending.mel || '';
     state.erreurConnexion = 'Identifiant ou mot de passe incorrect.';
     return;
   }
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
+
   if (rows.length > 1 && !cleConnue) {
     const CHAMPS_RESERVES_A_MOI = ['Mel', 'UUID_personnel', 'Lien_personnel'];
     const stagesDistincts = new Set(rows.map((r) => r.Stage)).size;
@@ -279,30 +186,22 @@ function resolveStagiaire() {
       return;
     }
   }
-  
-  
-  
+
   const cleMemorisee = lireCleMemorisee();
   if (cleMemorisee) {
     state.nomMemorise = lireNomMemorise();
     state.phase = 'reconnexion';
+  } else if (DB.Candidats_du_stage && DB.Candidats_du_stage.refusee) {
+    // aucune candidature lisible avec ce lien : lien incomplet, expiré ou renouvelé depuis
+    state.phase = 'lien_invalide';
   } else {
     state.phase = 'connexion';
   }
 }
 
-
-
-
-
 function renderMessage(title, body) {
   return `<div class="card"><h2 style="margin:0 0 10px;">${escapeHtml(title)}</h2><p class="field-help">${escapeHtml(body)}</p></div>`;
 }
-
-
-
-
-
 
 function renderConnexion() {
   const baseUrl = pageUrlFor(paramWidgetRaw('pageIdEspaceStagiaire'));
@@ -357,13 +256,6 @@ function renderReconnexion() {
       </form>
     </div>`;
 }
-
-
-
-
-
-
-
 
 function renderStaff() {
   const rows = state.stagiairesStaff || [];
@@ -445,10 +337,6 @@ function renderEspace() {
   const stage = state.stage;
   if (STATUTS_EN_ATTENTE.includes(candidat.Statut)) return renderCandidatureEnAttente(candidat, stage);
 
-  
-  
-  
-  
   const sousGroupeMembres = candidat.Sous_groupe
     ? T('Candidats_du_stage')
       .filter((r) => (!stage || r.Stage === stage.id) && r.Sous_groupe === candidat.Sous_groupe)
@@ -473,13 +361,7 @@ function renderEspace() {
     if (!parJour.has(key)) parJour.set(key, []);
     parJour.get(key).push(r);
   });
-  
-  
-  
-  
-  
-  
-  
+
   const nomIntervenant = (c) => {
     if (!c.Intervenant) return '—';
     const interv = T('Intervenants_du_stage').find((i) => i.id === c.Intervenant);
@@ -489,9 +371,9 @@ function renderEspace() {
   const planningHtml = parJour.size
     ? [...parJour.entries()].map(([jour, creneaux]) => `
         <p class="section-sub" style="margin-top:14px;"><strong>${escapeHtml(fmtDateFr(jour))}</strong></p>
-        <div class="table-scroll"><table class="data-table">
+        <div class="table-scroll"><table class="data-table empilable">
           <thead><tr><th>Horaire</th><th>Titre</th><th>Formateur / intervenant</th><th>Modalité</th></tr></thead>
-          <tbody>${creneaux.map((c) => `<tr><td>${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td>${escapeHtml(c.Titre || '')}${!candidat.Sous_groupe && c.Sous_groupe ? ' <span class="field-help" style="display:inline;">(sous-groupe ' + escapeHtml(c.Sous_groupe) + ')</span>' : ''}</td><td>${nomIntervenant(c)}</td><td>${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
+          <tbody>${creneaux.map((c) => `<tr><td data-label="Horaire">${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td data-label="Titre">${escapeHtml(c.Titre || '')}${!candidat.Sous_groupe && c.Sous_groupe ? ' <span class="field-help" style="display:inline;">(sous-groupe ' + escapeHtml(c.Sous_groupe) + ')</span>' : ''}</td><td data-label="Formateur / intervenant">${nomIntervenant(c)}</td><td data-label="Modalité">${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
         </table></div>`).join('')
     : '<p class="field-help">Le planning de ce stage n\'est pas encore publié.</p>';
 
@@ -517,9 +399,6 @@ function renderEspace() {
         </div>`).join('')
     : '<p class="field-help">Aucune feuille d\'émargement n\'a encore été préparée pour vous.</p>';
 
-  
-  
-  
   const avertissementHtml = state.avertissementMel
     ? `<div class="card" style="border-color:var(--warn);"><p class="field-help" style="color:var(--warn);margin:0;">L'adresse mél saisie ne correspond pas exactement à celle enregistrée pour vous. Cela n'empêche pas l'accès à votre espace ; si vous pensez qu'il ne s'agit pas de vous, merci de contacter l'organisation du stage.</p></div>`
     : '';
@@ -550,19 +429,12 @@ function render() {
   const main = document.getElementById('main');
   if (state.phase === 'chargement') { main.innerHTML = renderMessage('Chargement…', 'Merci de patienter.'); return; }
   if (state.phase === 'erreur_chargement') { main.innerHTML = renderMessage('Erreur de chargement', "Cette page n'a pas pu se charger. (Détail technique : " + state.erreurChargement + ')'); return; }
+  if (state.phase === 'lien_invalide') { main.innerHTML = renderMessage('Lien plus valable', "Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage."); return; }
   if (state.phase === 'connexion') { main.innerHTML = renderConnexion(); bindConnexion(); return; }
   if (state.phase === 'reconnexion') { main.innerHTML = renderReconnexion(); bindReconnexion(); return; }
   if (state.phase === 'espace') { main.innerHTML = renderEspace(); bindEspace(); return; }
   if (state.phase === 'staff') { main.innerHTML = renderStaff(); bindStaff(); return; }
 }
-
-
-
-
-
-
-
-
 
 function bindConnexion() {
   const form = document.getElementById('form-connexion');
@@ -591,8 +463,6 @@ function bindReconnexion() {
   const btnPasMoi = document.getElementById('btn-pas-moi');
   if (btnPasMoi) {
     btnPasMoi.addEventListener('click', () => {
-      
-      
       oublierCleMemorisee();
       state.phase = 'connexion';
       state.nomMemorise = '';
@@ -600,10 +470,6 @@ function bindReconnexion() {
     });
   }
 }
-
-
-
-
 
 function bindStaff() {
   document.querySelectorAll('.es-staff-copy').forEach((btn) => {
@@ -640,14 +506,13 @@ function bindEspace() {
       statusEl.textContent = 'Enregistrement…';
       try {
         await DocFPGC.applyUserActions([['UpdateRecord', 'Emargement_du_stage', id, { Present: present }]]);
-        
-        
+
         const row = DB['Emargement_du_stage'] && DB['Emargement_du_stage'].byId.get(id);
         if (row) row.Present = present;
         statusEl.textContent = '';
       } catch (err) {
         console.error('[Espace stagiaire FPGC]', err);
-        el.checked = !present; 
+        el.checked = !present;
         const detail = (err && (err.message || String(err))) || 'erreur inconnue';
         statusEl.textContent = "Erreur — l'émargement n'a pas été enregistré. (Détail technique : " + detail + ')';
       } finally {
@@ -656,10 +521,6 @@ function bindEspace() {
     });
   });
 }
-
-
-
-
 
 async function boot() {
   render();

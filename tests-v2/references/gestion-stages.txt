@@ -6,7 +6,7 @@ ONGLET preparation : 57 lignes — F1 Lyon décembre Brouillon | 1003122626 · L
 ONGLET ingenierie : 83 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 ONGLET emargement : 32 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 ONGLET satisfaction : 30 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
-ONGLET cloture : 22 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET cloture : 27 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 DIFFUSION présente : true
 STAGE 1 : {"dep":"Rhône","form":1,"rec":<EPOCH>}
 SOUS-GROUPES : ["B"]

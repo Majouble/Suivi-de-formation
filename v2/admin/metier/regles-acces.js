@@ -31,6 +31,8 @@
   const S = window.Socle;
   const MEMO = "Socle FPGC";
   const CLES = { recrutement: S.LIENS.recrutement.param, satisfaction: S.LIENS.enquete.param, stagiaire: S.LIENS.stagiaire.param };
+  // condition « le lien porte une clé non vide » pour chaque type de lien
+  const CLE = Object.fromEntries(Object.entries(CLES).map(([type, param]) => [type, `user.LinkKey.${param}`]));
   const COLONNES_CAMARADE_VISIBLES = ["Nom", "Prenom", "Sous_groupe", "Stage"];
   const COLONNE_EMARGEMENT_MODIFIABLE = "Present";
   const PARAMETRES_ACADEMIQUES_V1 = ["formulaireConfig", "satisfactionConfig"];
@@ -75,13 +77,15 @@
       // personnel d'académie (jamais un compte départemental, qui n'a que ses départements)
       academie: (col) => `${profil}${pasDepartemental} and rec.${col} == user.Profil.Academie`,
       departement: (col) => (departemental ? `${departemental} and rec.${col} in user.Profil.Departements` : null),
-      stagiaire: `user.Stagiaire.id${ctx.validiteStagiaire ? " and user.Stagiaire.Lien_valide" : ""}`,
-      recrutement: `user.StageRecrutement.id${ctx.validiteRecrutement ? " and user.StageRecrutement.Recrutement_valide" : ""}`,
-      satisfaction: `user.StageSatisfaction.id${ctx.validiteEnquete ? " and user.StageSatisfaction.Enquete_valide" : ""}`,
-      sansCle: `not (user.LinkKey.${CLES.recrutement} or user.LinkKey.${CLES.satisfaction} or user.LinkKey.${CLES.stagiaire})`,
-      avecCle: `(user.LinkKey.${CLES.recrutement} or user.LinkKey.${CLES.satisfaction} or user.LinkKey.${CLES.stagiaire})`,
+      // chaque attribut exige sa clé : avec une clé vide (?CandidatUUID_=), Grist retrouverait la première ligne dont la
+      // clé est vide (candidat ajouté par le personnel, sans lien personnel)
+      stagiaire: `${CLE.stagiaire} and user.Stagiaire.id${ctx.validiteStagiaire ? " and user.Stagiaire.Lien_valide" : ""}`,
+      recrutement: `${CLE.recrutement} and user.StageRecrutement.id${ctx.validiteRecrutement ? " and user.StageRecrutement.Recrutement_valide" : ""}`,
+      satisfaction: `${CLE.satisfaction} and user.StageSatisfaction.id${ctx.validiteEnquete ? " and user.StageSatisfaction.Enquete_valide" : ""}`,
+      sansCle: `not (${CLE.recrutement} or ${CLE.satisfaction} or ${CLE.stagiaire})`,
+      avecCle: `(${CLE.recrutement} or ${CLE.satisfaction} or ${CLE.stagiaire})`,
       // candidat dont la candidature n'est pas encore traitée (lien personnel pas encore valable pour l'espace)
-      enAttente: ctx.validiteStagiaire && ctx.a("candidats", "Statut") ? `user.Stagiaire.id and user.Stagiaire.Statut in ${JSON.stringify(STATUTS_EN_ATTENTE)}` : null,
+      enAttente: ctx.validiteStagiaire && ctx.a("candidats", "Statut") ? `${CLE.stagiaire} and user.Stagiaire.id and user.Stagiaire.Statut in ${JSON.stringify(STATUTS_EN_ATTENTE)}` : null,
     };
   }
   const refus = (table) => ({
@@ -155,7 +159,7 @@
       if (dep) regles.push({ label: "Personnel départemental (stages de ses départements)", formula: dep, perms });
       return regles;
     };
-    const visiteurValide = "user.StageRecrutement.id or user.StageSatisfaction.id or user.Stagiaire.id";
+    const visiteurValide = `(${CLE.recrutement} and user.StageRecrutement.id) or (${CLE.satisfaction} and user.StageSatisfaction.id) or (${CLE.stagiaire} and user.Stagiaire.id)`;
     const T = [];
     const table = (famille, description, rules, extra = {}) => N[famille] && T.push({ tableId: N[famille], famille, description, rules: [...rules, refus(N[famille])], ...extra });
 

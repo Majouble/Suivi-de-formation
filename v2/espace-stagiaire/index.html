@@ -56,6 +56,15 @@
   table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 420px; }
   table.data-table th, table.data-table td { border-bottom: 1px solid var(--border); padding: 8px 8px; text-align: left; vertical-align: middle; }
   table.data-table th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+  /* Téléphone : le planning se lit créneau par créneau, sans défilement horizontal */
+  @media (max-width: 520px) {
+    table.empilable { min-width: 0; }
+    table.empilable thead { display: none; }
+    table.empilable tr { display: block; border-bottom: 1px solid var(--border); padding: 6px 0; }
+    table.empilable td { display: block; border: 0; padding: 2px 8px; }
+    table.empilable td:empty { display: none; }
+    table.empilable td[data-label]::before { content: attr(data-label) " : "; color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+  }
   
   .icon { width: 16px; height: 16px; flex-shrink: 0; display: block; }
   .accordion-cat { border: 1px solid var(--border); margin-bottom: 8px; }
@@ -71,10 +80,10 @@
 <div class="content">
   <main id="main"></main>
 </div>
-<script src="../commun/outils.js?v=2.0.0-alpha.2"></script>
-<script src="../commun/donnees.js?v=2.0.0-alpha.2"></script>
-<script src="../commun/socle.js?v=2.0.0-alpha.2"></script>
-<script src="../commun/metier/formulaires-defaut.js?v=2.0.0-alpha.2"></script>
-<script src="../commun/doc-fpgc.js?v=2.0.0-alpha.2"></script>
-<script src="../commun/version-pied.js?v=2.0.0-alpha.2"></script>
-<script src="espace-stagiaire.js?v=2.0.0-alpha.2"></script>
+<script src="../commun/outils.js?v=2.0.0-alpha.3"></script>
+<script src="../commun/donnees.js?v=2.0.0-alpha.3"></script>
+<script src="../commun/socle.js?v=2.0.0-alpha.3"></script>
+<script src="../commun/metier/formulaires-defaut.js?v=2.0.0-alpha.3"></script>
+<script src="../commun/doc-fpgc.js?v=2.0.0-alpha.3"></script>
+<script src="../commun/version-pied.js?v=2.0.0-alpha.3"></script>
+<script src="espace-stagiaire.js?v=2.0.0-alpha.3"></script>

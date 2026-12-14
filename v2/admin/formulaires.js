@@ -71,6 +71,7 @@
       <td><input type="text" data-champ="optionsChoix" value="${esc(q.optionsChoix || "")}" aria-label="Choix séparés par ;" placeholder="a;b;c" ${q.type === "Choix" ? "" : "disabled"} style="width:150px"></td>
       <td>${q.type === "EtablissementUAI" ? `<code>${esc(q.colonneCibleNom || "")}</code><br><code>${esc(q.colonneCibleUai || "")}</code>` : q.type === "Lien" ? "—" : `<input type="text" data-champ="colonneCible" value="${esc(q.colonneCible || "")}" aria-label="Colonne" style="width:150px">`}</td>
       <td style="text-align:center"><input type="checkbox" data-champ="obligatoireParDefaut" ${q.obligatoireParDefaut || q.obligatoireFixe ? "checked" : ""} ${q.obligatoireFixe ? "disabled" : ""} aria-label="Obligatoire par défaut"></td>
+      ${genre === "Recrutement" ? `<td style="text-align:center"><input type="checkbox" data-champ="temporaire" ${q.temporaire ? "checked" : ""} ${q.type === "Lien" ? "disabled" : ""} aria-label="Effacée après le stage"></td>` : ""}
       <td><input type="text" data-champ="condition" value="${esc(condition)}" placeholder="question=valeur" aria-label="Condition d'affichage" style="width:130px" list="ids-questions"></td>
       <td style="white-space:nowrap"><button class="secondaire" data-action="monter" title="Monter" aria-label="Monter">↑</button> <button class="secondaire" data-action="descendre" title="Descendre" aria-label="Descendre">↓</button> <button class="danger" data-action="supprimer" title="Retirer" aria-label="Retirer">✕</button></td></tr>`;
   }
@@ -81,6 +82,7 @@
       tr.querySelectorAll("[data-champ]").forEach((el) => {
         const champ = el.dataset.champ;
         if (champ === "obligatoireParDefaut") q.obligatoireParDefaut = el.checked;
+        else if (champ === "temporaire") q.temporaire = el.checked;
         else if (champ === "condition") {
           const [question, ...reste] = el.value.split("=");
           if (question && question.trim() && reste.length) q.dependsOn = { question: question.trim(), equals: reste.join("=").trim() };
@@ -147,14 +149,17 @@
   }
 
   function afficherEditeur(m, formulaire, editeur, zone) {
-    if (!brouillon) brouillon = json(formulaire.Brouillon, null) || json(formulaire.Publie, null) || { questions: [] };
     const genre = formulaire.Genre === "Enquête" ? "Enquête" : "Recrutement";
+    if (!brouillon) {
+      brouillon = json(formulaire.Brouillon, null) || json(formulaire.Publie, null) || { questions: [] };
+      if (genre === "Recrutement") brouillon.questions = FormulairesDefaut.completer(brouillon.questions);
+    }
     const ids = brouillon.questions.map((q) => q.id);
     editeur.innerHTML = `<h2>${esc(formulaire.Nom)}</h2>
       <label class="champ"><span>Nom du formulaire</span><input type="text" id="f-nom" value="${esc(formulaire.Nom || "")}" style="width:100%"></label>
       <p class="aide">Nom, prénom et adresse de messagerie sont toujours demandés (recrutement) ; les questions ci-dessous s'ajoutent. « Condition » : la question n'apparaît que si une autre question a une valeur donnée (identifiant de la question = valeur, ex. <code>transport=Train</code>). La colonne est créée dans la table ${esc(formulaire.Table)} à la publication si elle manque.</p>
       <datalist id="ids-questions">${ids.map((id) => `<option value="${esc(id)}=">`).join("")}</datalist>
-      <div style="overflow:auto"><table class="liste" id="table-questions"><thead><tr>${genre === "Recrutement" ? "<th>Catégorie</th>" : ""}<th>Libellé</th><th>Type</th><th>Choix</th><th>Colonne</th><th>Oblig.</th><th>Condition</th><th></th></tr></thead>
+      <div style="overflow:auto"><table class="liste" id="table-questions"><thead><tr>${genre === "Recrutement" ? "<th>Catégorie</th>" : ""}<th>Libellé</th><th>Type</th><th>Choix</th><th>Colonne</th><th>Oblig.</th>${genre === "Recrutement" ? `<th title="Réponse utile au seul déroulement du stage, effacée après sa clôture (onglet Clôture de la gestion des stages)">Effacée après le stage</th>` : ""}<th>Condition</th><th></th></tr></thead>
       <tbody>${brouillon.questions.map((q, i) => ligneQuestion(q, i, genre, ids)).join("")}</tbody></table></div>
       <div class="boutons"><button class="secondaire" id="btn-ajouter-q">+ Ajouter une question</button></div>
       <div class="boutons"><button class="secondaire" id="btn-brouillon">Enregistrer le brouillon</button><button class="primaire" id="btn-publier">Publier</button><span class="statut" id="statut-f" role="status"></span></div>
@@ -205,7 +210,7 @@
       e.target.disabled = true;
       try {
         await enregistrer();
-        const vides = brouillon.questions.filter((q) => q.type !== "Lien" && q.type !== "EtablissementUAI" && !q.colonneCible);
+        const vides = brouillon.questions.filter((q) => (q.type === "EtablissementUAI" ? !(q.colonneCibleNom && q.colonneCibleUai) : q.type !== "Lien" && !q.colonneCible));
         if (vides.length) throw new Error(`question sans colonne : ${vides.map((q) => q.libelle).join(", ")}`);
         // structure relue juste avant : avec celle de l'ouverture de l'éditeur, une seconde publication recréait les
         // colonnes créées par la première (Grist les renomme alors Question_12… au lieu de refuser)

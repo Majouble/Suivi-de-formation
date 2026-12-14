@@ -2,7 +2,7 @@
    par DocFPGC (commun/doc-fpgc.js : socle, noms canoniques, colonnes absentes ignorées), réglages dans Config et
    dans chaque stage au lieu de Parametres_widget, questions des formulaires lues dans la table Formulaires. */
 /* ============================================================================
-   Gestion de stage FPGC — widget personnalisé Grist (5 onglets)
+   Gestion de stage FPGC — widget personnalisé Grist (6 onglets par stage)
    Accès complet à l'API Grist (widget non lié à une seule table).
    ========================================================================== */
 
@@ -27,18 +27,22 @@ const PLANNING_END_HOUR = 20;   // 20h00
 const PLANNING_SLOT_COUNT = ((PLANNING_END_HOUR - PLANNING_START_HOUR) * 60) / PLANNING_SLOT_MINUTES; // 24
 const PLANNING_ROW_PX = 26;
 
-const CATEGORY_CODE = { 'F1': '10', 'F2': '20', 'F3': '30', 'ESA': '40', 'Recyclage F1': '11', 'Recyclage F2': '21' };
-const CATEGORY_LABEL_BY_CODE = Object.fromEntries(Object.entries(CATEGORY_CODE).map(([k, v]) => [v, k]));
-
-// Prérequis de parcours par niveau de stage — codé en dur (comme CATEGORY_CODE ci-dessus) car ces
-// enchaînements sont fixes dans le dispositif FPGC. Une valeur null/absente = aucun prérequis.
-const PREREQUIS_PAR_NIVEAU = {
-  'F2': 'F1',
-  'F3': 'F2',
-  'ESA': 'F3',
-  'Recyclage F1': 'F1',
-  'Recyclage F2': 'F2',
-};
+// Niveaux de formation : code à deux chiffres de la référence d'un stage, niveau prérequis, seuil de présence (%) au-delà
+// duquel le statut « Formé » est proposé. Réglés dans Config › formation (administration, onglet Configuration) ;
+// valeurs par défaut du socle tant que le document n'en a pas. Voir appliquerFormation().
+let CATEGORY_CODE = {};
+let CATEGORY_LABEL_BY_CODE = {};
+let PREREQUIS_PAR_NIVEAU = {};
+let SEUIL_ASSIDUITE_FORME = 80;
+function appliquerFormation(formation) {
+  const niveaux = (formation && formation.niveaux) || {};
+  CATEGORY_CODE = Object.fromEntries(Object.entries(niveaux).filter(([, v]) => v.code).map(([k, v]) => [k, v.code]));
+  CATEGORY_LABEL_BY_CODE = Object.fromEntries(Object.entries(CATEGORY_CODE).map(([k, v]) => [v, k]));
+  PREREQUIS_PAR_NIVEAU = Object.fromEntries(Object.entries(niveaux).filter(([, v]) => v.prerequis).map(([k, v]) => [k, v.prerequis]));
+  const seuil = Number(formation && formation.seuilAssiduite);
+  if (seuil > 0 && seuil <= 100) SEUIL_ASSIDUITE_FORME = seuil;
+}
+appliquerFormation(Socle.DEFAUTS_FORMATION);
 
 const STATUT_BADGE_STAGE = { 'Brouillon': 'badge-brouillon', 'Clôturé': 'badge-cloture', 'Annulé': 'badge-annule' };
 const STATUT_BADGE_CANDIDAT = { 'Candidat': 'badge-candidat', "Liste d'attente": 'badge-attente', 'Stagiaire': 'badge-stagiaire', 'Formé': 'badge-forme', 'Non retenu': 'badge-nonretenu' };

@@ -8,7 +8,7 @@ QUESTIONS : 20
 BROUILLON : Brouillon enregistré (non visible des pages publiques).
 PUBLIÉ (avant publication) première question : Académie d'affectation
 PUBLICATION : Publié. Colonne(s) créée(s) dans Candidats_du_stage : Formation_deja_suivie. Règles d'accès réappliquées.
-PUBLIÉ : Académie où vous exercez | {"id":"q21","categorie":"Décharge de responsabilité","libelle":"Avez-vous déjà suivi une formation crise ?","type":"Choix","colonneCible":"Formation_deja_suivie","obligatoireParDefaut":false,"optionsChoix":"Oui;Non","ordre":210}
+PUBLIÉ : Académie où vous exercez | {"id":"q21","categorie":"Décharge de responsabilité","libelle":"Avez-vous déjà suivi une formation crise ?","type":"Choix","colonneCible":"Formation_deja_suivie","obligatoireParDefaut":false,"optionsChoix":"Oui;Non","temporaire":false,"ordre":210}
 COLONNE CRÉÉE : {"type":"Choice","isFormula":false,"formula":""}
 SCHÉMA PUBLIC À JOUR : true
 RÈGLE DES CAMARADES COUVRE LA NOUVELLE COLONNE : true

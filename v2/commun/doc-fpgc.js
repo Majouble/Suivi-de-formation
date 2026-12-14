@@ -86,6 +86,9 @@
 
   const DocFPGC = {
     ignorees,
+    // Grist refuse en bloc une table quand aucune règle ne peut en accorder la lecture à ce visiteur (lien absent,
+    // expiré ou d'un autre type) : pour une page publique, cela veut dire « aucune ligne visible », pas une panne
+    refuseeParLesRegles: (erreur) => /access rules/i.test((erreur && erreur.message) || String(erreur || "")),
     get modele() {
       return m;
     },
@@ -175,7 +178,8 @@
       const choisi = stage && stage[colonne] ? liste.find((f) => f.id === stage[colonne] && f.Publie) : null;
       const formulaire = choisi || liste.find((f) => f.Genre === genre && f.Publie);
       const publie = formulaire ? json(formulaire.Publie, null) : null;
-      if (publie && Array.isArray(publie.questions) && publie.questions.length) return publie.questions;
+      if (publie && Array.isArray(publie.questions) && publie.questions.length)
+        return genre === "Enquête" ? publie.questions : FormulairesDefaut.completer(publie.questions);
       return (genre === "Enquête" ? FormulairesDefaut.enquete : FormulairesDefaut.recrutement).map((q) => ({ ...q }));
     },
   };

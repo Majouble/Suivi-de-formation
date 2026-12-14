@@ -61,6 +61,8 @@ function paramWidgetRaw(cle) {
 }
 
 function loadParametresWidgetIntoState() {
+  // niveaux de formation et seuil d'assiduité du document (Config › formation)
+  if (DocFPGC.modele) appliquerFormation(DocFPGC.modele.formation);
   let cfg = {};
   try { cfg = JSON.parse(paramWidgetRaw('formulaireConfig') || '{}'); } catch (err) { cfg = {}; }
   state.options.formulaireConfig = cfg;

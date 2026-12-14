@@ -64,8 +64,12 @@ async function loadTable(tableId) {
   try {
     data = await DocFPGC.fetchTable(tableId);
   } catch (err) {
-    const detail = (err && (err.message || String(err))) || 'erreur inconnue';
-    throw new Error('table ' + tableId + ' : ' + detail);
+    // table refusée par les règles d'accès (lien expiré ou incomplet) : aucune ligne visible, voir resolveStage()
+    if (!DocFPGC.refuseeParLesRegles(err)) {
+      const detail = (err && (err.message || String(err))) || 'erreur inconnue';
+      throw new Error('table ' + tableId + ' : ' + detail);
+    }
+    data = { id: [] };
   }
   const cols = Object.keys(data).filter((k) => k !== 'id');
   const rows = data.id.map((id, i) => {
@@ -96,13 +100,7 @@ function paramWidgetRaw(cle) {
 }
 
 let satisfactionConfig = {};
-// 61e échange — ce fichier n'avait jusqu'ici ni baseUrlDocument ni fonction pageUrlXxx (voir la note
-// d'architecture en tête de fichier : contrairement à formulaire-public.js, il n'a jamais eu besoin
-// de lier vers une autre page publique). Ajoutés ici uniquement pour le lien vers la page statique
-// donnees-personnelles.html (mention d'information RGPD complète), même principe que
-// pageUrlEspaceStagiaire() dans formulaire-public.js.
 let baseUrlDocument = '';
-let pageIdDonneesPersonnelles = '';
 // 62e échange, tour suivant — pour le lien "Voir les résultats" du panneau staff (renderStaff), qui
 // ouvre gestion-stage-fpgc.js directement sur le bon stage. Voir consumeDeepLinkStage() dans
 // gestion-stage-fpgc.js pour le mécanisme de transmission (localStorage, pas l'URL — voir sa note),
@@ -113,7 +111,6 @@ let pageIdGestionStage = '';
 function loadParametresWidgetIntoState() {
   try { satisfactionConfig = JSON.parse(paramWidgetRaw('satisfactionConfig') || '{}'); } catch (err) { satisfactionConfig = {}; }
   baseUrlDocument = paramWidgetRaw('baseUrlDocument') || '';
-  pageIdDonneesPersonnelles = paramWidgetRaw('pageIdDonneesPersonnelles') || '';
   pageIdGestionStage = paramWidgetRaw('pageIdGestionStage') || '';
   updateFooterLienDonnees();
 }
@@ -138,10 +135,8 @@ function ecrireDeepLinkStage(stageId, tab) {
     page de gestion normalement, juste sans navigation automatique vers le bon stage */ }
 }
 
-// 61e échange — voir la note équivalente (et plus détaillée) dans gestion-stage-fpgc.js. Peuple le
-// lien « Données personnelles » du pied de page (hors de #main, voir enquete-satisfaction.html :
-// jamais effacé par render()) ; désactivé avec une info-bulle tant que pageIdDonneesPersonnelles
-// n'est pas renseigné dans Parametres_widget.
+// 61e échange — peuple le lien « Données personnelles » du pied de page, s'il existe, vers la page
+// statique de la mention complète.
 function updateFooterLienDonnees() {
   // Défensif (62e échange, tour suivant) : simple confort d'affichage, jamais sur le chemin critique
   // du chargement — un incident ici ne doit jamais interrompre loadParametresWidgetIntoState()/
@@ -168,10 +163,10 @@ function updateFooterLienDonnees() {
   }
 }
 
+// Mention complète : page statique servie avec les widgets (elle ne lit rien du document), ouverte directement. Sa
+// page Grist est cachée au visiteur par les règles d'accès : l'adresse de la page ne porte pas la clé de son lien.
 function pageUrlDonneesPersonnelles() {
-  const doc = baseUrlDocument.trim().split('?')[0].split('#')[0].replace(/\/+$/, '');
-  const id = pageIdDonneesPersonnelles.trim();
-  return (doc && id) ? safeUrl(`${doc}/p/${id}`) : '';
+  try { return safeUrl(new URL('../donnees-personnelles/', location.href).href); } catch (err) { return ''; }
 }
 
 // Pas de `masquees` ici : contrairement au recrutement, aucune question du socle satisfaction ne
@@ -522,7 +517,7 @@ async function boot() {
     loadParametresWidgetIntoState();
     resolveStage();
     // v2 : questions du formulaire d'enquête publié (table Formulaires)
-    QUESTIONS_SATISFACTION = await DocFPGC.questions('Enquête', state.stage || null);
+    if (state.phase === 'formulaire') QUESTIONS_SATISFACTION = await DocFPGC.questions('Enquête', state.stage);
   } catch (err) {
     console.error('[Enquête satisfaction FPGC] échec du chargement initial', err);
     state.phase = 'erreur_chargement';

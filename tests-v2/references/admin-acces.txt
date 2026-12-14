@@ -9,7 +9,7 @@ STATUT : Règles appliquées : 131 règle(s) posée(s), 12 colonne(s) pont. Sauv
 APRÈS : Les règles du document sont conformes à la configuration de référence.
 RÈGLES : 128 | ATTRIBUTS : StageRecrutement, Profil, Stagiaire, StageSatisfaction
 BD_Stages2 :
-  [table] (user.LinkKey.UUID and user.LinkKey.UUID == rec.UUID and rec.Recrutement_valide) or (user.LinkKey.SatisfactionUUID and user.LinkKey.SatisfactionUUID == rec.Satisfaction_UUID and rec.Enquete_valide) or (user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.Stage == rec.id) or (user.Stagiaire.id and user.Stagiaire.Statut in ["Candidat","Liste d'attente"] and user.Stagiaire.Stage == rec.id) → +R
+  [table] (user.LinkKey.UUID and user.LinkKey.UUID == rec.UUID and rec.Recrutement_valide) or (user.LinkKey.SatisfactionUUID and user.LinkKey.SatisfactionUUID == rec.Satisfaction_UUID and rec.Enquete_valide) or (user.LinkKey.CandidatUUID and user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.Stage == rec.id) or (user.LinkKey.CandidatUUID and user.Stagiaire.id and user.Stagiaire.Statut in ["Candidat","Liste d'attente"] and user.Stagiaire.Stage == rec.id) → +R
   [table] user.Access in [OWNER] and not (user.LinkKey.UUID or user.LinkKey.SatisfactionUUID or user.LinkKey.CandidatUUID) → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Est_national and not (user.LinkKey.UUID or user.LinkKey.SatisfactionUUID or user.LinkKey.CandidatUUID) → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Echelon != "Départemental" and rec.Academie_de_formation == user.Profil.Academie and not (user.LinkKey.UUID or user.LinkKey.SatisfactionUUID or user.LinkKey.CandidatUUID) → +CRUD
@@ -19,10 +19,10 @@ BD_Stages2 :
   [colonnes] (user.LinkKey.UUID or user.LinkKey.SatisfactionUUID or user.LinkKey.CandidatUUID) and not (user.LinkKey.SatisfactionUUID and user.LinkKey.SatisfactionUUID == rec.Satisfaction_UUID) → -R
 Candidats_du_stage :
   [table] user.Access in [OWNER] → +CRUD
-  [table] user.StageRecrutement.id and user.StageRecrutement.Recrutement_valide and user.StageRecrutement.id == newRec.Stage and (not newRec.Statut or newRec.Statut in ["Candidat","Liste d'attente"]) and not newRec.Sous_groupe and not newRec.Lien_expire_le → +C
-  [table] user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.id == rec.id → +R
-  [table] user.Stagiaire.id and user.Stagiaire.Statut in ["Candidat","Liste d'attente"] and user.Stagiaire.id == rec.id → +R
-  [table] user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.Sous_groupe and user.Stagiaire.Stage == rec.Stage and user.Stagiaire.Sous_groupe == rec.Sous_groupe → +R
+  [table] user.LinkKey.UUID and user.StageRecrutement.id and user.StageRecrutement.Recrutement_valide and user.StageRecrutement.id == newRec.Stage and (not newRec.Statut or newRec.Statut in ["Candidat","Liste d'attente"]) and not newRec.Sous_groupe and not newRec.Lien_expire_le → +C
+  [table] user.LinkKey.CandidatUUID and user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.id == rec.id → +R
+  [table] user.LinkKey.CandidatUUID and user.Stagiaire.id and user.Stagiaire.Statut in ["Candidat","Liste d'attente"] and user.Stagiaire.id == rec.id → +R
+  [table] user.LinkKey.CandidatUUID and user.Stagiaire.id and user.Stagiaire.Lien_valide and user.Stagiaire.Sous_groupe and user.Stagiaire.Stage == rec.Stage and user.Stagiaire.Sous_groupe == rec.Sous_groupe → +R
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Est_national → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Echelon != "Départemental" and rec.Academie_du_stage == user.Profil.Academie → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Echelon == "Départemental" and user.Profil.Departements and rec.Departement_du_stage in user.Profil.Departements → +CRUD
@@ -39,7 +39,7 @@ Annuaire_FPGC :
   [table] (tous les autres) → -CRUD
 Satisfaction_modules :
   [table] user.Access in [OWNER] → +CRUD
-  [table] user.StageSatisfaction.id and user.StageSatisfaction.Enquete_valide and user.StageSatisfaction.id == newRec.Stage_de_l_enquete → +C
+  [table] user.LinkKey.SatisfactionUUID and user.StageSatisfaction.id and user.StageSatisfaction.Enquete_valide and user.StageSatisfaction.id == newRec.Stage_de_l_enquete → +C
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Est_national → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Echelon != "Départemental" and rec.Academie_du_stage == user.Profil.Academie → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Echelon == "Départemental" and user.Profil.Departements and rec.Departement_du_stage in user.Profil.Departements → +CRUD
@@ -53,7 +53,7 @@ Config :
   [table] user.Access in [OWNER] → +CRUD
   [table] user.Profil.id and user.Profil.Actif and user.Profil.Est_national → +CRUD
   [table] user.Profil.id and user.Profil.Actif and rec.Cle not in ["acces"] → +R-CUD
-  [table] (user.StageRecrutement.id or user.StageSatisfaction.id or user.Stagiaire.id) and rec.Cle in ["general","pages","roles","schema"] → +R-CUD
+  [table] ((user.LinkKey.UUID and user.StageRecrutement.id) or (user.LinkKey.SatisfactionUUID and user.StageSatisfaction.id) or (user.LinkKey.CandidatUUID and user.Stagiaire.id)) and rec.Cle in ["general","pages","roles","schema"] → +R-CUD
   [table] (tous les autres) → -CRUD
 Administration :
   [table] user.Access in [OWNER] → +CRUD
