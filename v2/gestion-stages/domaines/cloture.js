@@ -25,7 +25,7 @@ function renderCloture(stage) {
       <div class="grid-4">
         <div class="stat-tile"><span class="stat-value">${tauxPresence !== null ? tauxPresence + ' %' : '—'}</span><span class="stat-label">Taux de présence</span></div>
         <div class="stat-tile"><span class="stat-value">${euro(admin.Cout_total)}</span><span class="stat-label">Coût réel total</span></div>
-        <div class="stat-tile"><span class="stat-value">${volumeH} h</span><span class="stat-label">Volume horaire réalisé</span></div>
+        <div class="stat-tile"><span class="stat-value">${volumeH} h</span><span class="stat-label">Volume horaire d'un parcours (créneaux communs et d'un sous-groupe)</span></div>
         <div class="stat-tile"><span class="stat-value">${tauxReussite !== null ? tauxReussite + ' %' : '—'}</span><span class="stat-label">Taux de réussite (${formes}/${formes + nonRetenus} Formé)</span></div>
       </div>
     </div>

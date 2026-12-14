@@ -130,6 +130,7 @@ function renderEmargement(stage) {
   const formables = candidates.filter((c) => c.Statut === 'Stagiaire' || c.Statut === 'Formé')
     .slice().sort((a, b) => (a.Nom || '').localeCompare(b.Nom || '', 'fr'));
   const formes = candidates.filter((c) => c.Statut === 'Formé');
+  const sansGroupe = sansSousGroupeAvecPlanningParGroupe(stage, formes);
   const statutOptions = ['Stagiaire', 'Formé', 'Non retenu'];
 
   const assiduiteRows = formables.length ? formables.map((c) => {
@@ -169,10 +170,11 @@ function renderEmargement(stage) {
 
     <div class="card">
       <h3>Attestations de formation</h3>
-      <p class="section-sub">Génère une page imprimable par stagiaire Formé, à enregistrer en PDF depuis la fenêtre d'impression du navigateur.</p>
+      <p class="section-sub">Génère une page imprimable par stagiaire Formé, à enregistrer en PDF depuis la fenêtre d'impression du navigateur. Volume horaire : créneaux communs du planning et créneaux du sous-groupe du stagiaire.</p>
+      ${sansGroupe.length ? `<p class="field-help" style="color:var(--warn);">${sansGroupe.length} stagiaire(s) formé(s) sans sous-groupe alors que le planning en prévoit : leur volume horaire ne compte que les créneaux communs. Affectez-les à leur sous-groupe (onglet « Ingénierie pédagogique ») avant d'imprimer.</p>` : ''}
       <table class="data-table">
-        <thead><tr><th>Stagiaire</th><th>Action</th></tr></thead>
-        <tbody>${formes.length ? formes.slice().sort((a, b) => (a.Nom || '').localeCompare(b.Nom || '', 'fr')).map((c) => `<tr><td>${escapeHtml(c.Nom || '')} ${escapeHtml(c.Prenom || '')}</td><td><button type="button" class="btn btn-small btn-secondary attest-one" data-cand-id="${c.id}">Générer l'attestation</button></td></tr>`).join('') : '<tr><td colspan="2" class="empty-state">Aucun stagiaire Formé pour l\'instant.</td></tr>'}</tbody>
+        <thead><tr><th>Stagiaire</th><th>Volume horaire</th><th>Action</th></tr></thead>
+        <tbody>${formes.length ? formes.slice().sort((a, b) => (a.Nom || '').localeCompare(b.Nom || '', 'fr')).map((c) => `<tr><td>${escapeHtml(c.Nom || '')} ${escapeHtml(c.Prenom || '')}</td><td>${escapeHtml(volumeHoraireStagiaire(stage, c))} h</td><td><button type="button" class="btn btn-small btn-secondary attest-one" data-cand-id="${c.id}">Générer l'attestation</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty-state">Aucun stagiaire Formé pour l\'instant.</td></tr>'}</tbody>
       </table>
       <div class="actions-bar" style="margin-top:14px;"><button type="button" class="btn btn-primary" id="btnAttestationsToutes" ${formes.length ? '' : 'disabled'}>Générer toutes les attestations</button></div>
     </div>
@@ -264,20 +266,36 @@ function openAttestationWindow(bodyHtml) {
   w.print();
 }
 
+// Volume horaire suivi par un stagiaire : créneaux communs (sans sous-groupe) et créneaux de son sous-groupe. Les
+// créneaux des sous-groupes ont lieu en parallèle : les additionner tous (calcul d'avant la revue du 13/12) comptait
+// plusieurs fois les mêmes heures. Sans sous-groupe attribué, seuls les créneaux communs comptent (signalé à l'écran).
+function volumeHoraireStagiaire(stage, candidat) {
+  const sousGroupe = candidat && candidat.Sous_groupe;
+  const suivis = planningForStage(stage.id).filter((p) => !p.Sous_groupe || p.Sous_groupe === sousGroupe);
+  return (suivis.reduce((s, p) => s + (Number(p.Duree) || 0), 0) / 60).toFixed(1);
+}
+// Volume horaire d'un parcours complet (bilan du stage) : créneaux communs et créneaux du sous-groupe le plus chargé
 function volumeHoraireStage(stage) {
   const planning = planningForStage(stage.id);
-  return (planning.reduce((s, p) => s + (Number(p.Duree) || 0), 0) / 60).toFixed(1);
+  const minutes = (liste) => liste.reduce((s, p) => s + (Number(p.Duree) || 0), 0);
+  const groupes = [...new Set(planning.map((p) => p.Sous_groupe).filter(Boolean))];
+  const parcoursDeGroupe = groupes.length ? Math.max(...groupes.map((g) => minutes(planning.filter((p) => p.Sous_groupe === g)))) : 0;
+  return ((minutes(planning.filter((p) => !p.Sous_groupe)) + parcoursDeGroupe) / 60).toFixed(1);
+}
+// Stagiaires sans sous-groupe alors que le planning en prévoit : leur volume horaire ne compte que les créneaux communs
+function sansSousGroupeAvecPlanningParGroupe(stage, candidats) {
+  if (!planningForStage(stage.id).some((p) => p.Sous_groupe)) return [];
+  return candidats.filter((c) => !c.Sous_groupe);
 }
 
 function genererAttestation(stage, candidat) {
-  openAttestationWindow(buildAttestationHtml(stage, candidat, volumeHoraireStage(stage)));
+  openAttestationWindow(buildAttestationHtml(stage, candidat, volumeHoraireStagiaire(stage, candidat)));
 }
 
 function genererToutesAttestations(stage) {
   const formes = candidatesForStage(stage.id).filter((c) => c.Statut === 'Formé').slice().sort((a, b) => (a.Nom || '').localeCompare(b.Nom || '', 'fr'));
   if (!formes.length) { showFlash('Aucun stagiaire au statut Formé.', null); return; }
-  const volumeH = volumeHoraireStage(stage);
-  openAttestationWindow(formes.map((c) => buildAttestationHtml(stage, c, volumeH)).join(''));
+  openAttestationWindow(formes.map((c) => buildAttestationHtml(stage, c, volumeHoraireStagiaire(stage, c))).join(''));
 }
 
 function bindEmargement(stage) {

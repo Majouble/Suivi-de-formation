@@ -47,6 +47,8 @@ function renderPreparation(stage) {
 
     ${renderDiffusionV2(stage)}
 
+    ${renderEtatLiens(stage)}
+
     <div class="card">
       <h3>Logistique &amp; coûts</h3>
       <div class="grid-3">
@@ -98,7 +100,7 @@ function renderDiffusionV2(stage) {
       </div>
       <div class="grid-2">
         ${a('Recrutement_jusqu_au') ? `<div class="field"><label for="pRecJusque">Recrutement ouvert jusqu'au</label><input type="date" id="pRecJusque" value="${jourVersSaisie(stage.Recrutement_jusqu_au)}"><p class="field-help">Vide : jusqu'au début du stage. Le lien se ferme aussi quand le stage est clôturé ou annulé.</p></div>` : '<div></div>'}
-        ${a('Enquete_jusqu_au') ? `<div class="field"><label for="pEnqJusque">Enquête ouverte jusqu'au</label><input type="date" id="pEnqJusque" value="${jourVersSaisie(stage.Enquete_jusqu_au)}"><p class="field-help">Vide : ${escapeHtml(String((DocFPGC.modele && DocFPGC.modele.general.joursLienApresStage) || 30))} jours après la fin du stage. Les liens personnels des stagiaires suivent la même durée.</p></div>` : '<div></div>'}
+        ${a('Enquete_jusqu_au') ? `<div class="field"><label for="pEnqJusque">Enquête ouverte jusqu'au</label><input type="date" id="pEnqJusque" value="${jourVersSaisie(stage.Enquete_jusqu_au)}"><p class="field-help">Vide : ${escapeHtml(String(joursLiensApresStage()))} jour(s) après la fin du stage. Les liens personnels des stagiaires suivent la même durée.</p></div>` : '<div></div>'}
       </div>
       <div class="actions-bar"><button type="button" class="btn btn-primary" id="pSaveDiffusion">Enregistrer</button></div>
     </div>`;
@@ -125,6 +127,7 @@ function bindDiffusionV2(stage) {
 
 function bindPreparation(stage) {
   bindDiffusionV2(stage);
+  bindEtatLiens(stage);
   document.getElementById('pSave').addEventListener('click', async () => {
     const fields = {
       Intitule: document.getElementById('pIntitule').value.trim(),

@@ -435,6 +435,15 @@ function bindStaff() {
   });
 }
 
+// Date de la réponse envoyée depuis ce navigateur pour ce stage (rien de nominatif : le numéro du stage seulement)
+const CLE_REPONSE_MEMORISEE = 'fpgc_enquete_reponse_envoyee_';
+function lireReponseMemorisee(stageId) {
+  try { return Number(localStorage.getItem(CLE_REPONSE_MEMORISEE + stageId)) || 0; } catch (err) { return 0; }
+}
+function memoriserReponse(stageId) {
+  try { localStorage.setItem(CLE_REPONSE_MEMORISEE + stageId, String(Date.now())); } catch (err) { /* navigation privée : sans garde-fou */ }
+}
+
 function bindFormulaire(stage) {
   document.getElementById('sf-submit').addEventListener('click', async () => {
     const statusEl = document.getElementById('sf-status');
@@ -462,11 +471,16 @@ function bindFormulaire(stage) {
     }
 
     if (manquantes.length) { statusEl.textContent = 'Merci de renseigner : ' + manquantes.join(', ') + '.'; return; }
+    // Revue du 13/12 : seconde réponse depuis le même navigateur signalée (garde-fou de bonne foi, pas une sécurité :
+    // l'enquête anonyme ne peut pas garantir une réponse par personne)
+    const dejaRepondu = lireReponseMemorisee(stage.id);
+    if (dejaRepondu && !window.confirm(`Une réponse à cette enquête a déjà été envoyée depuis ce navigateur le ${new Date(dejaRepondu).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. Envoyer une seconde réponse ?`)) return;
 
     fields.Stage = stage.id;
     // FPGC-02 (70e échange) : Date_de_reponse supprimé du payload client — désormais calculé par
-    // une trigger formula Grist "New records" (NOW() en epoch). Cela élimine la falsification de
-    // l'horodatage de réponse (CWE-602, CWE-915).
+    // une trigger formula Grist "New records" (NOW() en epoch). Revue du 13/12 : une formule
+    // d'initialisation n'empêche pas un client d'envoyer sa propre valeur (Grist la garde) ; elle
+    // évite seulement que le widget en envoie une.
     // Stage est conservé côté client : sans colonne de référence vers Candidats_du_stage dans
     // Enquete_de_satisfaction, Grist ne peut pas le déduire seul. La protection passe par une
     // ACL de colonne interdisant à l'utilisateur lien public d'écrire une valeur différente de
@@ -485,6 +499,7 @@ function bindFormulaire(stage) {
         const actions = reponsesModules.map((r) => ['AddRecord', 'Satisfaction_modules', null, { Enquete: enqueteId, Titre_module: r.Titre, Reponse: r.Reponse }]);
         await DocFPGC.applyUserActions(actions);
       }
+      memoriserReponse(stage.id);
       state.phase = 'envoye';
       render();
     } catch (err) {

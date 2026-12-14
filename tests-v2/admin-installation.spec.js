@@ -24,7 +24,9 @@ const { documentV17 } = require("./donnees/document-v17");
   for (const [t, cols] of Object.entries(colonnesAvant)) for (const c of cols) if (!colonnes(d, t).includes(c)) disparues.push(`${t}.${c}`);
   console.log("COLONNES V1 DISPARUES :", disparues.length ? disparues.join(", ") : "aucune");
   console.log("TABLES CRÉÉES :", d._grist_Tables.tableId.filter((t) => !colonnesAvant[t]).join(", "));
-  console.log("CONFIG :", JSON.stringify(lignes(d, "Config").map((l) => [l.Cle, JSON.parse(l.Valeur)])));
+  // copies de la structure (pages publiques, personnel) : tables et nombre de colonnes seulement
+  const resume = (cle, v) => (/^schema/.test(cle) && v && v.tables ? { tables: Object.fromEntries(Object.entries(v.tables).map(([t, cols]) => [t, cols.length])) } : v);
+  console.log("CONFIG :", JSON.stringify(lignes(d, "Config").map((l) => [l.Cle, resume(l.Cle, JSON.parse(l.Valeur))])));
   for (const [t, c] of [["BD_Stages2", "Recrutement_valide"], ["BD_Stages2", "Lien_recrutement"], ["Candidats_du_stage", "Lien_valide"], ["Candidats_du_stage", "Lien_espace"], ["Candidats_du_stage", "Auteur"], ["Utilisateurs", "Echelon"]]) {
     const col = colonne(d, t, c);
     console.log(`COLONNE ${t}.${c} :`, col ? `${col.type} ${col.isFormula ? "formule" : "donnée"}\n${col.formula}` : "absente");

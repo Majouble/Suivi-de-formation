@@ -101,7 +101,9 @@
       const formules = plan.etapes.filter((e) => e.id.startsWith("formules-"));
       if (formules.length) await Socle.appliquer(formules);
       if (window.OngletAcces) await OngletAcces.reappliquerSiBesoin();
-      await Admin.recharger();
+      const relu = await Admin.recharger();
+      // formules des liens changées : copies de la structure à jour
+      if (formules.length && Socle.majCopiesStructure) await Socle.majCopiesStructure(relu.m.noms, relu.m.meta).catch(() => {});
     }
     zone.querySelectorAll("[data-retenir]").forEach(
       (b) =>

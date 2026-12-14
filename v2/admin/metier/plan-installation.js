@@ -174,20 +174,25 @@
           detail: aCreer.map((c) => c.id + (c.libelle ? ` (${c.libelle})` : "")).join(", "),
           actions: aCreer.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
         });
-      // formules du socle dépassées (lien d'une page créée depuis, durée de validité changée)
+      // formules du socle dépassées (lien d'une page créée depuis, durée de validité changée, correctif du socle) :
+      // colonnes formules et formules d'initialisation (Auteur) qui portent la marque du socle ou le texte exact d'une
+      // version précédente ; une formule retouchée à la main dans Grist (sans la marque) n'est jamais remplacée
+      const formuleAttendue = (c) => S.formuleDe(c.formule || c.init, ctx, famille);
+      const ancienneInit = (c, texte) => !!c.init && ((S.FORMULES_INIT_ANCIENNES || {})[String(c.init).slice(1)] || []).includes(texte);
       const aJour = definitions.filter((c) => {
         const a = assoc[famille][c.id];
-        if (!a.col || !c.formule) return false;
+        if (!a.col || !(c.formule || (c.init && String(c.init).startsWith("@")))) return false;
         const colMeta = meta[nom].colonnes[a.col];
-        return colMeta.isFormula && colMeta.formula.includes(MARQUE_FORMULE) && colMeta.formula !== S.formuleDe(c.formule, ctx, famille);
+        if (!!c.formule !== !!colMeta.isFormula || !colMeta.formula || colMeta.formula === formuleAttendue(c)) return false;
+        return colMeta.formula.includes(MARQUE_FORMULE) || ancienneInit(c, colMeta.formula);
       });
       if (aJour.length)
         ajouter({
           id: `formules-${nom}`,
           groupe: "Colonnes du suivi",
           titre: `Mettre à jour ${aJour.length} formule${aJour.length > 1 ? "s" : ""} de ${nom}`,
-          detail: aJour.map((c) => c.id).join(", "),
-          actions: aJour.map((c) => ["ModifyColumn", nom, assoc[famille][c.id].col, { formula: S.formuleDe(c.formule, ctx, famille) }]),
+          detail: aJour.map((c) => c.id + (c.init ? " (formule d'initialisation)" : "")).join(", "),
+          actions: aJour.map((c) => ["ModifyColumn", nom, assoc[famille][c.id].col, { formula: formuleAttendue(c) }]),
         });
       // types différents : à corriger dans Grist (jamais par l'installation)
       const ecarts = definitions.filter((c) => assoc[famille][c.id].ecart);
@@ -324,9 +329,10 @@
         detail: `Codes et noms du fond de carte, rattachés aux académies du référentiel.${sansAcademie.length ? ` Sans académie reconnue : ${sansAcademie.map((c) => G.DEP_NAMES[c]).join(", ")} (à compléter à la main).` : ""} Sert aux comptes départementaux (DSDEN) et aux indicateurs par département.`,
         actions: [
           ...codes.map((c) => ["AddRecord", noms.departements, null, { Code: c.padStart(3, "0"), Nom: G.DEP_NAMES[c], Academie: academieDe(c) }]),
-          // mêmes noms proposés dans la liste des départements des comptes (DSDEN)
+          // mêmes noms proposés dans la liste des départements des comptes (DSDEN) ; les autres options de la colonne
+          // (couleurs, alignement…) sont gardées
           ...(aColonne("utilisateurs", "Departements") || etapes.some((e) => e.actions.some((a) => a[0] === "AddColumn" && a[1] === noms.utilisateurs && a[2] === "Departements"))
-            ? [["ModifyColumn", noms.utilisateurs, assoc.utilisateurs.Departements.col || "Departements", { widgetOptions: S.json({ choices: codes.map((c) => G.DEP_NAMES[c]) }) }]]
+            ? [["ModifyColumn", noms.utilisateurs, assoc.utilisateurs.Departements.col || "Departements", { widgetOptions: S.json({ ...optionsColonne(meta, noms.utilisateurs, assoc.utilisateurs.Departements.col), choices: codes.map((c) => G.DEP_NAMES[c]) }) }]]
             : []),
         ],
       });
@@ -415,6 +421,13 @@
       }
     }
     return sorties;
+  }
+
+  // Options d'affichage actuelles d'une colonne (objet), pour les compléter sans les écraser
+  function optionsColonne(meta, table, col) {
+    const c = col && meta[table] && meta[table].colonnes[col],
+      options = c && safeJSON(c.widgetOptions);
+    return options && typeof options === "object" && !Array.isArray(options) ? options : {};
   }
 
   function safeJSON(texte) {

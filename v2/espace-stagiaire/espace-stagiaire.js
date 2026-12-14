@@ -1,9 +1,20 @@
 /* [Suivi FPGC v2] Repris de la v1 (espace-stagiaire/espace-stagiaire.js, version 1.0.1-alpha.4) : interface inchangée ; lectures et écritures
    par DocFPGC (commun/doc-fpgc.js : socle, noms canoniques, colonnes absentes ignorées), réglages dans Config et
-   dans chaque stage au lieu de Parametres_widget, questions des formulaires lues dans la table Formulaires. */
+   dans chaque stage au lieu de Parametres_widget, questions des formulaires lues dans la table Formulaires.
+   Revue du 13/12 (2.0.0-alpha.2) :
+   - candidature pas encore retenue (Candidat, Liste d'attente) : le lien personnel ne montre que l'état de la
+     candidature (les règles d'accès n'ouvrent le stage, le planning et les camarades qu'aux stagiaires retenus) ;
+   - planning : créneaux communs et créneaux du sous-groupe du stagiaire (plus ceux des autres sous-groupes) ;
+   - ouvert par le lien personnel, l'espace reconnaît le stagiaire même s'il voit des camarades (seule sa ligne porte
+     sa clé), sans repasser par le formulaire de connexion ;
+   - « Se souvenir de moi sur cet ordinateur » décoché par défaut : la clé n'est plus gardée d'office dans le navigateur
+     (poste partagé). */
 grist.ready({ requiredAccess: 'full' });
 
 const DEMI_JOURNEES = ['Matin', 'Après-midi'];
+const STATUTS_EN_ATTENTE = ['Candidat', "Liste d'attente"];
+// Cellule masquée par une règle de colonne : Grist l'envoie sous la forme ['C'] (valeur « censurée »), qui n'est pas vide
+const valeurLisible = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v[0] === 'C');
 
 
 
@@ -190,6 +201,12 @@ function resolveStagiaire() {
   } else if (rows.length > 1 && cleConnue) {
     moi = rows.find((r) => r.UUID_personnel === cleConnue) || null;
   }
+  // ouvert par le lien personnel avec des camarades visibles : les règles d'accès ne laissent lire la clé que sur sa
+  // propre ligne ; une seule ligne d'un seul stage la porte : c'est la sienne (le personnel voit toutes les clés)
+  if (!moi && rows.length > 1 && !(pending && pending.motDePasse)) {
+    const avecCle = rows.filter((r) => typeof r.UUID_personnel === 'string' && valeurLisible(r.UUID_personnel));
+    if (avecCle.length === 1 && new Set(rows.map((r) => r.Stage)).size === 1) moi = avecCle[0];
+  }
 
   if (moi) {
     state.stagiaire = moi;
@@ -200,11 +217,10 @@ function resolveStagiaire() {
     state.stage = T('BD_Stages2')[0] || null;
     state.phase = 'espace';
     if (pending && pending.motDePasse) {
-      
-      
-      
+      // clé gardée dans ce navigateur seulement si la personne l'a demandé (case « Se souvenir de moi »)
       const nomComplet = [state.stagiaire.Prenom, state.stagiaire.Nom].filter(Boolean).join(' ');
-      memoriserCle(pending.motDePasse, nomComplet);
+      if (pending.memoriser) memoriserCle(pending.motDePasse, nomComplet);
+      else oublierCleMemorisee();
       if (pending.mel && state.stagiaire.Mel
           && pending.mel.trim().toLowerCase() !== String(state.stagiaire.Mel).trim().toLowerCase()) {
         
@@ -256,7 +272,7 @@ function resolveStagiaire() {
   if (rows.length > 1 && !cleConnue) {
     const CHAMPS_RESERVES_A_MOI = ['Mel', 'UUID_personnel', 'Lien_personnel'];
     const stagesDistincts = new Set(rows.map((r) => r.Stage)).size;
-    const lignesAccesPlein = rows.filter((r) => CHAMPS_RESERVES_A_MOI.some((c) => r[c])).length;
+    const lignesAccesPlein = rows.filter((r) => CHAMPS_RESERVES_A_MOI.some((c) => valeurLisible(r[c]))).length;
     if (stagesDistincts > 1 || lignesAccesPlein > 1) {
       state.phase = 'staff';
       state.stagiairesStaff = rows;
@@ -308,6 +324,7 @@ function renderConnexion() {
           <label for="cx-mdp">Mot de passe</label>
           <input type="password" id="cx-mdp" name="CandidatUUID_" autocomplete="current-password" required>
         </div>
+        <label class="row-inline" style="font-weight:400;"><input type="checkbox" id="cx-memoriser"> Se souvenir de moi sur cet ordinateur (à ne pas cocher sur un poste partagé)</label>
         <p class="status-note">${escapeHtml(state.erreurConnexion)}</p>
         <div class="actions-bar">
           <button type="submit" class="btn btn-primary" ${baseUrl ? '' : 'disabled'}>Se connecter</button>
@@ -404,9 +421,29 @@ function renderStaff() {
     </div>`;
 }
 
+// Candidature pas encore retenue : état de la candidature seulement (le stage, le planning et les camarades ne sont
+// lisibles qu'une fois la candidature retenue)
+function renderCandidatureEnAttente(candidat, stage) {
+  const intitule = stage ? (stage.Intitule || stage.Reference_de_stage || 'Stage') : 'Stage';
+  const dates = stage && stage.Date_de_debut_de_session
+    ? ` — du ${escapeHtml(fmtDateFr(stage.Date_de_debut_de_session))} au ${escapeHtml(fmtDateFr(stage.Date_de_fin_de_session))}`
+    : '';
+  const etat = candidat.Statut === "Liste d'attente"
+    ? "Votre candidature est sur liste d'attente : l'organisation du stage vous préviendra si une place se libère."
+    : "Votre candidature a bien été reçue. Elle est en cours d'examen par l'organisation du stage.";
+  return `
+    <div class="card">
+      <h2 style="margin:0 0 4px;">${escapeHtml(candidat.Prenom || '')} ${escapeHtml(candidat.Nom || '')}</h2>
+      <p class="section-sub">${escapeHtml(intitule)}${dates}</p>
+      <p>${escapeHtml(etat)}</p>
+      <p class="field-help">Gardez ce lien : une fois votre candidature retenue, il donnera accès à votre espace (planning, sous-groupe, émargement).</p>
+    </div>`;
+}
+
 function renderEspace() {
   const candidat = state.stagiaire;
   const stage = state.stage;
+  if (STATUTS_EN_ATTENTE.includes(candidat.Statut)) return renderCandidatureEnAttente(candidat, stage);
 
   
   
@@ -425,8 +462,10 @@ function renderEspace() {
         + '</li>'
       )).join('')}</ul>`;
 
+  // créneaux communs (sans sous-groupe) et ceux de son sous-groupe ; sans sous-groupe attribué, tous les créneaux
   const planning = T('Planning_du_stage')
     .filter((r) => !stage || r.Stage === stage.id)
+    .filter((r) => !candidat.Sous_groupe || !r.Sous_groupe || r.Sous_groupe === candidat.Sous_groupe)
     .sort((a, b) => (a.Jour || 0) - (b.Jour || 0) || String(a.Heure_de_debut || '').localeCompare(String(b.Heure_de_debut || '')));
   const parJour = new Map();
   planning.forEach((r) => {
@@ -452,7 +491,7 @@ function renderEspace() {
         <p class="section-sub" style="margin-top:14px;"><strong>${escapeHtml(fmtDateFr(jour))}</strong></p>
         <div class="table-scroll"><table class="data-table">
           <thead><tr><th>Horaire</th><th>Titre</th><th>Formateur / intervenant</th><th>Modalité</th></tr></thead>
-          <tbody>${creneaux.map((c) => `<tr><td>${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td>${escapeHtml(c.Titre || '')}</td><td>${nomIntervenant(c)}</td><td>${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
+          <tbody>${creneaux.map((c) => `<tr><td>${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td>${escapeHtml(c.Titre || '')}${!candidat.Sous_groupe && c.Sous_groupe ? ' <span class="field-help" style="display:inline;">(sous-groupe ' + escapeHtml(c.Sous_groupe) + ')</span>' : ''}</td><td>${nomIntervenant(c)}</td><td>${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
         </table></div>`).join('')
     : '<p class="field-help">Le planning de ce stage n\'est pas encore publié.</p>';
 
@@ -533,8 +572,9 @@ function bindConnexion() {
     const mdpEl = document.getElementById('cx-mdp');
     const mel = melEl ? (melEl.value || '').trim() : '';
     const motDePasse = mdpEl ? (mdpEl.value || '').trim() : '';
+    const memoriser = !!(document.getElementById('cx-memoriser') || {}).checked;
     try {
-      sessionStorage.setItem(FPGC_LS_PENDING, JSON.stringify({ mel, motDePasse, auto: false }));
+      sessionStorage.setItem(FPGC_LS_PENDING, JSON.stringify({ mel, motDePasse, memoriser, auto: false }));
     } catch (err) {  }
   });
 }

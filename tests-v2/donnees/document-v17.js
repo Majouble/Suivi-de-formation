@@ -67,7 +67,7 @@ const TABLES = {
   Emargement_du_stage: [
     ["Stage", "Ref:BD_Stages2"],
     ["Candidat", "Ref:Candidats_du_stage"],
-    ["Date", "Date"],
+    ["Jour", "Date"],
     ["Demi_journee", "Choice"],
     ["Present", "Bool"],
     ["Academie_du_stage", "Ref:Reference", "$Stage.Academie_de_formation"],

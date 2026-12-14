@@ -1,4 +1,5 @@
 /* PRISME — tableau de bord, module 15/17 : Branchement Grist : structure du document, colonnes, démarrage.
+   Suivi FPGC v2 : structure lue dans la copie de Config quand Grist cache les métadonnées (comptes non propriétaires).
    Utilise (tableauDeBord.) : contexte, defaultConfig, generation, labelOf, refCache, render, saveConfig, typeOf.
    [Repris de PRISME 2.63.0-alpha.1 — dépôt Majouble/test-formulaire, commit b014711. Correctifs reportés à la main.]
    tableauDeBord et l'ordre des modules : voir tableau-de-bord/tableau.js. */
@@ -8,13 +9,23 @@ TableauDeBord.modules["grist"] = function (tableauDeBord) {
   // =============================================================================
   // Branchement Grist
   // =============================================================================
+  // Métadonnées Grist ; à défaut (compte non propriétaire : Grist les lui cache), copie de la structure rangée dans
+  // Config par l'administration (Socle.copieStructure), au même format
+  async function lireStructure() {
+    try {
+      return { T: await Donnees.lire("_grist_Tables"), C: await Donnees.lire("_grist_Tables_column") };
+    } catch (erreur) {
+      const copie = window.Socle && window.Socle.copieStructure ? window.Socle.copieStructure(await window.Socle.lireConfig()) : null;
+      if (!copie) throw erreur;
+      return window.Socle.metaGristDepuisSchema(copie);
+    }
+  }
   async function loadMeta() {
     try {
       const tableId = tableauDeBord.contexte.table;
       if (!tableId || !grist.docApi) return null;
-      const T = await Donnees.lire("_grist_Tables");
+      const { T, C } = await lireStructure();
       const ref = T.id[T.tableId.indexOf(tableId)];
-      const C = await Donnees.lire("_grist_Tables_column");
       tableauDeBord.docMeta = { T, C };
       tableauDeBord.mainTable = tableId;
       try {

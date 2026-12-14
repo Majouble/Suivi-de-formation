@@ -3,7 +3,9 @@
    ---------------------------------------------------------------------
    Vérifie le document, propose ce qui manque (metier/plan-installation.js), applique les étapes cochées une par une.
    Cartes : actions proposées, page d'administration protégée, noms des tables, association des colonnes.
-   Utilise : Admin, Socle (planInstallation, appliquer, nomsTables, COLONNES, TABLES, ecrireConfig), Donnees.
+   Après une application : document relu, copies de la structure rafraîchies, règles d'accès réappliquées si besoin.
+   Utilise : Admin, OngletAcces (reappliquerSiBesoin), Socle (planInstallation, appliquer, nomsTables, COLONNES, TABLES,
+     ecrireConfig, majCopiesStructure), Donnees.
    ===================================================================== */
 (function () {
   "use strict";
@@ -167,10 +169,16 @@
       const bouton = zone.querySelector("#btn-appliquer");
       bouton.disabled = true;
       Admin.statut(zone.querySelector("#statut-plan"), "Application en cours…");
-      const resultats = await Socle.appliquer(choisies);
-      await Admin.recharger();
+      let resultats = [],
+        suite = { regles: {} };
+      try {
+        resultats = await Socle.appliquer(choisies);
+        suite = await apresChangementDeStructure();
+      } catch (erreur) {
+        resultats.push({ etape: { titre: "Relecture du document" }, ok: false, erreur: erreur.message || String(erreur) });
+      }
       await afficher(Admin.etat, zone);
-      zone.querySelector("#journal-installation").innerHTML = `<h3>Dernière application</h3>` + Admin.journal(resultats);
+      zone.querySelector("#journal-installation").innerHTML = `<h3>Dernière application</h3>` + Admin.journal(resultats) + noteSuite(suite);
       const echecs = resultats.filter((r) => !r.ok).length;
       Admin.statut(zone.querySelector("#statut-plan"), echecs ? `${echecs} étape(s) en échec` : "Appliqué.", echecs ? "erreur" : "ok");
     };
@@ -186,21 +194,18 @@
           bPage.disabled = false;
         }
       };
-    zone.querySelector("#btn-noms").onclick = async () => {
+    zone.querySelector("#btn-noms").onclick = async (e) => {
       const reglages = Socle.general(etat.config),
         tables = {};
       zone.querySelectorAll("input[data-famille]").forEach((i) => {
         const v = i.value.trim();
         if (v && v !== Socle.TABLES[i.dataset.famille].nom) tables[i.dataset.famille] = v;
       });
-      await Socle.ecrireConfig("general", { ...reglages, tables });
-      await Admin.recharger();
-      await afficher(Admin.etat, zone);
-      Admin.statut(zone.querySelector("#statut-noms"), "Enregistré.", "ok");
+      await enregistrer(e.target, "#statut-noms", () => Socle.ecrireConfig("general", { ...reglages, tables }));
     };
     const bRoles = zone.querySelector("#btn-roles");
     if (bRoles)
-      bRoles.onclick = async () => {
+      bRoles.onclick = async (e) => {
         const roles = JSON.parse(JSON.stringify((etat.config && etat.config.valeurs.roles) || {}));
         zone.querySelectorAll("select[data-famille]").forEach((s) => {
           const f = s.dataset.famille;
@@ -208,12 +213,39 @@
           if (s.value && s.value !== s.dataset.col) roles[f][s.dataset.col] = s.value;
           else delete roles[f][s.dataset.col];
         });
-        await Socle.ecrireConfig("roles", roles);
-        await Admin.recharger();
-        await afficher(Admin.etat, zone);
-        Admin.statut(zone.querySelector("#statut-roles"), "Enregistré.", "ok");
+        await enregistrer(e.target, "#statut-roles", () => Socle.ecrireConfig("roles", roles));
       };
+    // Noms des tables ou association des colonnes : les règles d'accès les lisent, elles sont réappliquées si besoin
+    async function enregistrer(bouton, statut, ecrire) {
+      bouton.disabled = true;
+      try {
+        await ecrire();
+        const suite = await apresChangementDeStructure();
+        await afficher(Admin.etat, zone);
+        Admin.statut(zone.querySelector(statut), `Enregistré.${suite.regles.reappliquees ? " Règles d'accès réappliquées." : ""}${suite.regles.erreur ? ` Règles d'accès à réappliquer (onglet Accès) : ${suite.regles.erreur}` : ""}`, suite.regles.erreur ? "erreur" : "ok");
+      } catch (erreur) {
+        Admin.statut(zone.querySelector(statut), `Non enregistré : ${erreur.message || erreur}`, "erreur");
+        bouton.disabled = false;
+      }
+    }
   }
+
+  // Après une création de tables ou de colonnes : document relu, copies de la structure rafraîchies (pages publiques et
+  // personnel), règles d'accès du socle réappliquées si elles étaient posées (une nouvelle colonne, comme un lien
+  // personnel, n'est sinon couverte par aucune règle de colonne et reste lisible des camarades de stage)
+  async function apresChangementDeStructure() {
+    const { m } = await Admin.recharger();
+    const copies = Socle.majCopiesStructure ? await Socle.majCopiesStructure(m.noms, m.meta).catch(() => false) : false;
+    const regles = window.OngletAcces ? await OngletAcces.reappliquerSiBesoin() : {};
+    if (regles.reappliquees) await Admin.recharger();
+    return { copies, regles };
+  }
+  const noteSuite = (suite) =>
+    suite.regles.reappliquees
+      ? `<p class="aide">Règles d'accès réappliquées pour couvrir les nouvelles colonnes.</p>`
+      : suite.regles.erreur
+        ? `<div class="bandeau alerte">Règles d'accès à réappliquer à la main (onglet Accès) : ${esc(suite.regles.erreur)}</div>`
+        : "";
 
   Admin.onglet("installation", { afficher });
 })();

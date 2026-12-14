@@ -3,9 +3,12 @@
    ---------------------------------------------------------------------
    Compare les règles d'accès du document à la configuration de référence (metier/regles-acces.js), les applique en
    un seul lot (Grist valide tout ou refuse tout), après avoir sauvegardé les règles en place dans Config › acces ;
-   restaure la sauvegarde. Réservé aux propriétaires : Grist ne communique les règles qu'à eux.
-   Définit : window.OngletAcces = { afficher, appliquer, reappliquerSiBesoin } (reappliquerSiBesoin : appelé après la
-   publication d'un formulaire ou la création d'une page).
+   restaure une sauvegarde. Deux sauvegardes : « sauvegarde » (règles en place juste avant la dernière application) et
+   « sauvegarde_origine » (règles d'avant la première application du socle, jamais écrasée ensuite : la réapplication
+   automatique ne doit pas faire perdre le seul retour possible à la configuration d'origine).
+   Réservé aux propriétaires : Grist ne communique les règles qu'à eux.
+   Définit : window.OngletAcces = { afficher, appliquer, reappliquerSiBesoin, etatRegles } (reappliquerSiBesoin : appelé
+   après la publication d'un formulaire, la création d'une page ou l'installation ; etatRegles : bandeau d'ouverture).
    Utilise : Admin, Socle (ACCES, lireConfig, ecrireConfig), Donnees.
    ===================================================================== */
 (function () {
@@ -18,8 +21,9 @@
     const reglageAcces = m.reglage("acces") || {};
     const annexes = reglageAcces.tablesAnnexes || {};
     const plan = A.comparer(m.meta, m.noms, acl, annexes);
-    return { acl, plan, annexes, sauvegarde: reglageAcces.sauvegarde || null, reglageAcces };
+    return { acl, plan, annexes, sauvegarde: reglageAcces.sauvegarde || null, origine: reglageAcces.sauvegarde_origine || null, reglageAcces };
   }
+  const poseesParLeSocle = (acl) => acl.rules.some((r) => String(r.memo || "").startsWith(A.MEMO));
 
   // Sauvegarde (lot séparé, avant : Grist contrôle les écritures d'un lot avec les règles encore en vigueur), puis règles
   async function appliquer(m, annexes) {
@@ -28,12 +32,15 @@
     const plan = A.comparer(m.meta, m.noms, etat.acl, etat.annexes);
     const { actions, stats } = A.actionsApplication(etat.acl, plan);
     if (m.meta[Socle.TABLE_CONFIG]) {
-      const config = await Socle.lireConfig();
-      await Donnees.ecrire([Socle.actionConfig(config, "acces", { ...etat.reglageAcces, tablesAnnexes: etat.annexes, sauvegarde: A.instantane(etat.acl), applique_le: new Date().toISOString() })]);
+      const config = await Socle.lireConfig(),
+        avant = A.instantane(etat.acl);
+      // règles d'origine : celles d'avant le socle (prises une fois pour toutes), sinon la plus ancienne sauvegarde connue
+      const origine = etat.origine || (poseesParLeSocle(etat.acl) ? etat.sauvegarde : avant) || null;
+      await Donnees.ecrire([Socle.actionConfig(config, "acces", { ...etat.reglageAcces, tablesAnnexes: etat.annexes, sauvegarde: avant, sauvegarde_origine: origine, applique_le: new Date().toISOString() })]);
     }
     await Donnees.ecrire(actions);
-    // les métadonnées « schema » lues par les pages publiques suivent les colonnes : rafraîchies avec les règles
-    if (Socle.majSchemaPublic) await Socle.majSchemaPublic([...Socle.tablesPubliques(m.noms), ...Object.keys(m.meta).filter((t) => t === "Parametres_widget")]).catch(() => {});
+    // les copies de la structure (pages publiques, personnel) suivent les colonnes : rafraîchies avec les règles
+    if (Socle.majCopiesStructure) await Socle.majCopiesStructure(m.noms, m.meta).catch(() => {});
     return stats;
   }
 
@@ -42,13 +49,18 @@
     try {
       const m = await Socle.ouvrir();
       const etat = await etatAcces(m);
-      const poseesParLeSocle = etat.acl.rules.some((r) => String(r.memo || "").startsWith(A.MEMO));
-      if (!poseesParLeSocle || etat.plan.aJour) return { reappliquees: false };
+      if (!poseesParLeSocle(etat.acl) || etat.plan.aJour) return { reappliquees: false };
       await appliquer(m);
       return { reappliquees: true };
     } catch (erreur) {
       return { reappliquees: false, erreur: erreur.message || String(erreur) };
     }
+  }
+
+  // État résumé pour le bandeau de l'administration : règles du socle en place, conformes ou non
+  async function etatRegles() {
+    const etat = await etatAcces(await Socle.ouvrir());
+    return { poseesParLeSocle: poseesParLeSocle(etat.acl), aJour: etat.plan.aJour };
   }
 
   const noms = { C: "Créer", R: "Lire", U: "Modifier", D: "Supprimer", S: "Structure" };
@@ -109,7 +121,8 @@
     zone.innerHTML = `${statut}
       <section class="carte"><h2>Vérifications</h2><ul class="verif">${lignesVerif}</ul>
         <div class="boutons"><button class="primaire" id="btn-appliquer-acces" ${bloquants.length ? "disabled" : ""}>${plan.aJour ? "Réappliquer les règles" : "Appliquer les règles"}</button>
-        <button class="secondaire" id="btn-restaurer" ${etat.sauvegarde ? "" : "disabled"}>Restaurer la sauvegarde${etat.sauvegarde ? ` du ${esc(new Date(etat.sauvegarde.date).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))}` : ""}</button>
+        <button class="secondaire" id="btn-restaurer" ${etat.sauvegarde ? "" : "disabled"}>Restaurer la dernière sauvegarde${dateSauvegarde(etat.sauvegarde)}</button>
+        ${etat.origine && JSON.stringify(etat.origine.rules) !== JSON.stringify((etat.sauvegarde || {}).rules) ? `<button class="secondaire" id="btn-restaurer-origine">Restaurer les règles d'avant le socle${dateSauvegarde(etat.origine)}</button>` : ""}
         <span class="statut" id="statut-acces" role="status"></span></div>
         <p class="aide">Toujours essayer d'abord sur une copie du document, puis vérifier les liens en navigation privée (voir le guide de recette, acces.md §6).</p></section>
       ${annexes}
@@ -132,11 +145,11 @@
         e.target.disabled = false;
       }
     };
-    zone.querySelector("#btn-restaurer").onclick = async (e) => {
-      if (!etat.sauvegarde) return;
+    const restaurer = (sauvegarde) => async (e) => {
+      if (!sauvegarde) return;
       e.target.disabled = true;
       try {
-        await Donnees.ecrire(A.actionsRestauration(etat.acl, etat.sauvegarde));
+        await Donnees.ecrire(A.actionsRestauration(etat.acl, sauvegarde));
         await Admin.recharger();
         await afficher(Admin.etat, zone);
         Admin.statut(zone.querySelector("#statut-acces"), "Règles restaurées.", "ok");
@@ -145,8 +158,13 @@
         e.target.disabled = false;
       }
     };
+    zone.querySelector("#btn-restaurer").onclick = restaurer(etat.sauvegarde);
+    const boutonOrigine = zone.querySelector("#btn-restaurer-origine");
+    if (boutonOrigine) boutonOrigine.onclick = restaurer(etat.origine);
   }
+  const dateSauvegarde = (sauvegarde) =>
+    sauvegarde && sauvegarde.date ? ` du ${esc(new Date(sauvegarde.date).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))}` : "";
 
-  window.OngletAcces = { afficher, appliquer, reappliquerSiBesoin };
+  window.OngletAcces = { afficher, appliquer, reappliquerSiBesoin, etatRegles };
   Admin.onglet("acces", { afficher });
 })();

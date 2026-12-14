@@ -207,13 +207,16 @@
         await enregistrer();
         const vides = brouillon.questions.filter((q) => q.type !== "Lien" && q.type !== "EtablissementUAI" && !q.colonneCible);
         if (vides.length) throw new Error(`question sans colonne : ${vides.map((q) => q.libelle).join(", ")}`);
-        const { manquantes, erreur } = colonnesManquantes(m, formulaire, brouillon.questions);
+        // structure relue juste avant : avec celle de l'ouverture de l'éditeur, une seconde publication recréait les
+        // colonnes créées par la première (Grist les renomme alors Question_12… au lieu de refuser)
+        const actuel = (await Admin.recharger()).m;
+        const { manquantes, erreur } = colonnesManquantes(actuel, formulaire, brouillon.questions);
         if (erreur) throw new Error(erreur);
         const actions = manquantes.map((c) => ["AddColumn", formulaire.Table, c.col, c.info]);
-        actions.push(m.modifier("formulaires", formulaire.id, { Publie: JSON.stringify(brouillon), Publie_le: Date.now() / 1000 }));
+        actions.push(actuel.modifier("formulaires", formulaire.id, { Publie: JSON.stringify(brouillon), Publie_le: Date.now() / 1000 }));
         await Donnees.ecrire(actions);
         const neuf = await Admin.recharger();
-        if (Socle.majSchemaPublic) await Socle.majSchemaPublic(Socle.tablesPubliques(neuf.m.noms));
+        if (Socle.majCopiesStructure) await Socle.majCopiesStructure(neuf.m.noms, neuf.m.meta);
         const regles = window.OngletAcces ? await OngletAcces.reappliquerSiBesoin() : {};
         editeur.querySelector("#publication").innerHTML = `<div class="bandeau ok">Publié.${manquantes.length ? ` Colonne(s) créée(s) dans ${esc(formulaire.Table)} : ${manquantes.map((c) => esc(c.col)).join(", ")}.` : ""}${regles.reappliquees ? " Règles d'accès réappliquées." : ""}${regles.erreur ? ` Règles d'accès à réappliquer à la main (onglet Accès) : ${esc(regles.erreur)}` : ""}</div>`;
         Admin.statut(statut, "", "");

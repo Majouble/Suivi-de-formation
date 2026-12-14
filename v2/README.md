@@ -24,8 +24,9 @@ Chaque widget est un widget Grist « Personnalisé » (Custom), adresse ci-dessu
 3. Onglet **Installation** : lire les actions proposées, puis « Appliquer la sélection ». Rien n'est renommé ni supprimé ; les widgets v1 de la copie continuent de fonctionner. Les colonnes d'un autre type que celui attendu sont signalées : la conversion se fait dans Grist, colonne par colonne.
 4. « Créer la page protégée » : la page « ⚙ Administration » est liée à la table `Administration`, réservée aux propriétaires. L'ouvrir, puis supprimer la page d'origine.
 5. Onglet **Pages** : « Créer les pages absentes et retenir les numéros ».
-6. Onglet **Accès** : lire les vérifications, puis « Appliquer les règles ». Les règles en place sont sauvegardées (`Config › acces`) et restaurables.
-7. Recette en navigation privée (document de projet `acces.md`, §6), plus : un lien expiré n'ouvre plus rien ; un compte d'échelon « Départemental » ne voit que les stages de ses départements.
+6. Onglet **Accès** : lire les vérifications, puis « Appliquer les règles ». Les règles en place sont sauvegardées (`Config › acces`) et restaurables ; les règles d'avant le socle sont gardées à part, une fois pour toutes (« Restaurer les règles d'avant le socle »). Ensuite, l'installation, la publication d'un formulaire et le changement des noms ou des associations réappliquent d'eux-mêmes les règles posées par le socle ; à l'ouverture, l'administration signale des règles qui ne correspondent plus.
+7. Recette en navigation privée (document de projet `acces.md`, §6), plus : un lien expiré n'ouvre plus rien ; un compte d'échelon « Départemental » ne voit que les stages de ses départements ; un compte du personnel qui n'est pas propriétaire ouvre la gestion des stages et le tableau de bord.
+8. Onglet **Sécurité** : fiche imprimable pour le RSSI (principe des liens à clé, ce que permet chaque lien, durées, état des règles, anomalies relevées, limites connues, vérifications à faire à la main).
 
 ## Mise en production
 
@@ -51,7 +52,7 @@ v2/
 │   │                       Parametres_widget remplacé par Config et les colonnes de chaque stage)
 │   ├── normalisation.js    (v1) mise en forme des saisies, doublons de candidatures
 │   ├── metier/formulaires-defaut.js   questions par défaut (v1) des formulaires de recrutement et d'enquête
-├── admin/                  administration : installation, accès, pages, formulaires, tableau de bord, configuration
+├── admin/                  administration : installation, accès, pages, formulaires, tableau de bord, configuration, sécurité
 │   └── metier/             plan d'installation, règles d'accès de référence
 ├── gestion-stages/         gestion des stages (v1 reprise) : fondations/, domaines/ (un fichier par onglet), demarrage.js
 ├── formulaire-public/      formulaire d'inscription (v1 reprise)
@@ -88,8 +89,9 @@ Les fichiers marqués (PRISME) sont des copies de PRISME 2.63.0-alpha.1 (dépôt
 | `general` | Noms des tables (s'ils diffèrent du v17), validité des liens après le stage (jours), lien de décharge |
 | `roles` | Associations colonne attendue → colonne du document, choisies à la main |
 | `pages` | Numéro de chaque page des widgets (liens calculés, accueil) |
-| `acces` | Sauvegarde des règles avant application, choix des tables annexes |
+| `acces` | Sauvegarde des règles avant la dernière application, sauvegarde d'origine (règles d'avant le socle, jamais écrasée), choix des tables annexes |
 | `schema` | Copie de la structure des tables lue par les pages publiques (les visiteurs par lien ne lisent pas les métadonnées de Grist) |
+| `schema_personnel` | Copie de la structure de toutes les tables sauf `Administration`, lue par les comptes du personnel qui ne sont pas propriétaires (Grist leur cache aussi les métadonnées quand la structure est réservée aux propriétaires) |
 | `tableau_de_bord` | Tableau de bord commun (brouillon et version publiée) |
 
 ## Tests

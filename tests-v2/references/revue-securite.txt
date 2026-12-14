@@ -1,0 +1,21 @@
+COPIE PERSONNEL : 23 tables | Administration : absente | Annuaire_FPGC : 8 colonnes
+ERREURS DE FORMULES : aucune
+LIEN PERSONNEL VALABLE : Claire (Stagiaire, clé) : true | Paul (Candidat, clé) : false | Anne (Formé) : false | Luc (Formé) : false | Eva (Formé) : false
+GESTION (personnel) : Accueil | Calendrier et liste des stages. | + Créer un stage | ←
+LIENS DU STAGE : Recrutement (par défaut) | Enquête de satisfaction (par défaut) | Recrutement	Ouvert jusqu'au <DATE>	Nouvelle clé | Enquête de satisfaction	Ouvert jusqu'au <DATE>	Nouvelle clé | Liens personnels (espace stagiaire)	1 valable(s) sur 2 | 1 candidature(s) sans décision : leur lien ne montre que l'état de la candidature. Durée : fin du stage + 30 jour(s), réglable dans l'administration.
+PUBLIPOSTAGE :
+  Nom;Prénom;Mél;Statut;Sous-groupe;Stage;Lien de l'espace stagiaire;Lien valable;Valable jusqu'au
+  DURAND;Paul;paul.durand@ac-lyon.fr;Candidat;;F1 Lyon décembre;https://grist.exemple/doc?page=14&LinkKey_CandidatUUID=cle-paul-0000-0000-0000-000000000000;non;
+  MARTIN;Claire;claire.martin@ac-lyon.fr;Stagiaire;A;F1 Lyon décembre;https://grist.exemple/doc?page=14&LinkKey_CandidatUUID=cle-claire;oui;<DATE>
+LISTE D'ATTENTE : 1 place(s) à proposer : premier(s) de la liste d'attente, dans l'ordre d'arrivée des candidatures : Zoé =CMD(). | Remonter en candidature (statut Candidat)
+APRÈS REMONTÉE : [["Claire","Stagiaire"],["Paul","Non retenu"],["Zoé","Candidat"]]
+CSV NEUTRALISÉ : '=CMD();Zoé;zoe@ac-lyon.fr;Candidat;;F1 Lyon décembre;;non;
+TABLEAU DE BORD (personnel) : même rendu que pour un propriétaire : oui (86 lignes)
+ESPACE (candidature sans décision) : Paul DURAND | F1 Lyon décembre — du jeudi <DATE> au samedi <DATE> | Votre candidature a bien été reçue. Elle est en cours d'examen par l'organisation du stage. | Gardez ce lien : une fois votre candidature retenue, il donnera accès à votre espace (planning, sous-groupe, émargement). | v<VERSION> (<DATE>)
+ESPACE (stagiaire avec un camarade) : MARTIN Claire | F1 Lyon décembre — Sous-groupe : A | Mon sous-groupe — A
+ESPACE — planning : <HEURE> (1.5 min)	Définition de la crise	Mme Formatrice | <HEURE> (120 min)	Atelier du sous-groupe A	—
+ESPACE — sous-groupe : MARTIN Claire | Paul DURAND | Claire MARTIN (vous)
+ESPACE — case « Se souvenir de moi » sur l'écran de connexion : décochée
+SÉCURITÉ — titres : Sécurité du document — fiche pour le RSSI | Principe | Ce que permet chaque lien | État à cette heure | Points relevés | Limites connues | Vérifications à faire à la main
+SÉCURITÉ — état : Règles d'accès : conformes à la configuration de référence | Liens de recrutement ouverts : 2 sur 3 stage(s) | Liens d'enquête ouverts : 2 | Liens personnels valables : 1 sur 2 candidat(s) muni(s) d'une clé
+SÉCURITÉ — points : 1 clé(s) de lien de moins de 16 caractères : faciles à deviner. Tirer une nouvelle clé (gestion des stages : « Nouvelle clé », ou « Lien perso › Régénérer »).

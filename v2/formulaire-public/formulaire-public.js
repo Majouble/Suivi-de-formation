@@ -1017,13 +1017,12 @@ function bindFormulaire(stage) {
     }
 
     fields.Stage = stage.id;
-    // FPGC-02 (70e échange) : Statut n'est plus fixé côté client. Il est désormais calculé par une
-    // trigger formula Grist sur Candidats_du_stage ("New records" uniquement) :
+    // FPGC-02 (70e échange) : Statut n'est plus fixé côté client. Il est calculé par une trigger formula
+    // Grist sur Candidats_du_stage ("New records" uniquement) :
     //   "Candidat" if $Stage.Candidats_actifs_count < $Stage.Effectif_theorique else "Liste d'attente"
-    // Cela élimine le vecteur d'auto-promotion (Statut='Stagiaire' forgé depuis la console) et le
-    // contournement de la liste d'attente. Les variables existing/effectif ne sont plus utilisées ici
-    // mais BD_Stages2.Candidats_actifs_count reste lu par resolveStage() pour d'autres besoins
-    // éventuels — on les conserve donc dans la structure de données chargée.
+    // Revue du 13/12 : la formule seule ne protège rien (Grist garde une valeur envoyée par le client, même
+    // forgée depuis la console). C'est la règle d'accès de dépôt (admin/metier/regles-acces.js) qui refuse
+    // un statut autre que Candidat ou Liste d'attente, un sous-groupe ou une prolongation du lien.
     // 25e échange : n'écrit plus de copie de la clé sur Candidats_du_stage (`Formulaire_UUID`) —
     // cette colonne n'existe pas sur le document réel (« [Sandbox] KeyError 'Formulaire_UUID' » à
     // l'envoi, que la colonne soit absente du AddRecord ou de la règle ACL de Création qui la

@@ -10,7 +10,7 @@ const { documentV17 } = require("./donnees/document-v17");
   console.log("FORMULAIRES :", JSON.stringify(lignes(doc, "Formulaires").map((f) => [f.Nom, f.Genre, f.Table, JSON.parse(f.Publie).questions.length])));
   // --- recrutement : le visiteur ne lit que le stage 1 ---
   const tables = ["BD_Stages2", "Reference", "Config", "Formulaires", "Candidats_du_stage"];
-  let v = vueVisiteur(doc, { BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "schema"].includes(c.Cle), Candidats_du_stage: () => false });
+  let v = vueVisiteur(doc, { BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "roles", "schema"].includes(c.Cle), Candidats_du_stage: () => false });
   let page = await ouvrir(browser, "formulaire-public/index.html", v, { avant: `window.__VISITEUR__=true;window.__VISIBLES__=${JSON.stringify(tables)};`, attente: 1500 });
   const titres = await page.$$eval("h2, h3, legend", (e) => e.map((x) => x.textContent.trim()).filter(Boolean));
   console.log("RECRUTEMENT — titres :", titres.slice(0, 12).join(" | "));
@@ -39,7 +39,7 @@ const { documentV17 } = require("./donnees/document-v17");
   console.log("CANDIDATURE ÉCRITE :", JSON.stringify(cand.map((c) => ({ Stage: c.Stage, Nom: c.Nom, Mel: c.Mel, Statut: c.Statut, Fonction: c.Fonction, UUID: !!c.UUID_personnel }))));
   await page.close();
   // --- enquête : stage 1 par sa clé d'enquête ---
-  v = vueVisiteur(doc, { BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "schema"].includes(c.Cle), Planning_du_stage: (p) => p.Stage === 1 });
+  v = vueVisiteur(doc, { BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "roles", "schema"].includes(c.Cle), Planning_du_stage: (p) => p.Stage === 1 });
   page = await ouvrir(browser, "enquete/index.html", v, { avant: `window.__VISITEUR__=true;window.__VISIBLES__=${JSON.stringify(["BD_Stages2", "Reference", "Config", "Formulaires", "Planning_du_stage", "Enquete_de_satisfaction", "Satisfaction_modules"])};`, attente: 1500 });
   console.log("ENQUÊTE — questions :", (await page.$$eval("[data-q-id]", (e) => [...new Set(e.map((x) => x.getAttribute("data-q-id")))])).join(","));
   await page.evaluate(() => {
@@ -54,7 +54,7 @@ const { documentV17 } = require("./donnees/document-v17");
   console.log("ENQUÊTE ÉCRITE :", JSON.stringify(lignes(d, "Enquete_de_satisfaction").map((e) => ({ Stage: e.Stage, Note_globale: e.Note_globale, Commentaire: e.Commentaire }))), "| modules :", lignes(d, "Satisfaction_modules").length);
   await page.close();
   // --- espace stagiaire : Claire (clé personnelle) ---
-  v = vueVisiteur(doc, { Candidats_du_stage: (c) => c.id === 1, BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "schema"].includes(c.Cle), Planning_du_stage: (p) => p.Stage === 1, Emargement_du_stage: () => true });
+  v = vueVisiteur(doc, { Candidats_du_stage: (c) => c.id === 1, BD_Stages2: (s) => s.id === 1, Config: (c) => ["general", "pages", "roles", "schema"].includes(c.Cle), Planning_du_stage: (p) => p.Stage === 1, Emargement_du_stage: () => true });
   page = await ouvrir(browser, "espace-stagiaire/index.html", v, { avant: `window.__VISITEUR__=true;window.__VISIBLES__=${JSON.stringify(["Candidats_du_stage", "BD_Stages2", "Config", "Planning_du_stage", "Emargement_du_stage", "Intervenants_du_stage", "Reference"])};`, attente: 1500 });
   console.log("ESPACE STAGIAIRE :", (await texte(page, "body")).split("\n").filter(Boolean).slice(0, 8).join(" | "));
   await page.close();

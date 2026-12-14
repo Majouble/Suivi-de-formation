@@ -197,8 +197,10 @@ function renderStagiaires(stage) {
       <div class="actions-bar" style="margin-top:14px;">
         <button type="button" class="btn btn-primary" id="candAcceptAll">Accepter toutes les candidatures</button>
         <button type="button" class="btn btn-secondary" id="candCheckAllElig">Vérifier toutes les éligibilités</button>
+        <button type="button" class="btn btn-secondary" id="candPublipostage" ${candidates.length ? '' : 'disabled'}>Exporter pour publipostage (CSV)</button>
       </div>
     </div>
+    ${renderListeAttente(stage)}
     <div class="card">
       <h3>Ajouter des candidatures</h3>
       <div class="grid-3">
@@ -375,6 +377,8 @@ function bindStagiaires(stage) {
   }));
   document.getElementById('candAcceptAll').addEventListener('click', () => acceptAllCandidatures(stage));
   document.getElementById('candCheckAllElig').addEventListener('click', () => checkAllEligibilites(stage));
+  document.getElementById('candPublipostage').addEventListener('click', () => telechargerPublipostage(stage));
+  bindListeAttente(stage);
 
   document.getElementById('candAddOne').addEventListener('click', () => {
     const nom = document.getElementById('candNom').value.trim();

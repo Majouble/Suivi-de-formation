@@ -330,3 +330,18 @@ main#onglet-tdb {
   --alerte-clair: #2b1410;
   --info-clair: #1b1b35;
 }
+/* Impression (fiche Sécurité) : seul l'onglet affiché, sans la navigation ni les boutons */
+@media print {
+  header.fpgc nav,
+  .theme-bouton,
+  .boutons,
+  #alerte-acces {
+    display: none !important;
+  }
+  main[role="tabpanel"][hidden] {
+    display: none !important;
+  }
+  .carte {
+    break-inside: avoid;
+  }
+}

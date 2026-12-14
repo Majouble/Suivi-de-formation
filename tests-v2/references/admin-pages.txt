@@ -42,4 +42,4 @@ ACCUEIL — liens :
   Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/6
   Ouvrir → https://grist.numerique.gouv.fr/o/docs/abc123/p/7
   Données personnelles → https://grist.numerique.gouv.fr/o/docs/abc123/p/7
-DONNÉES PERSONNELLES : Mention d'information relative aux données personnelles | version : v2.0.0-alpha.1 (<DATE>)
+DONNÉES PERSONNELLES : Mention d'information relative aux données personnelles | version : v<VERSION> (<DATE>)

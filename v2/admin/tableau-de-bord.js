@@ -14,17 +14,13 @@
     table = null,
     recharger = null,
     minuterie = null,
-    pages = [],
-    pagesCarte = [],
-    pagesExtr = [];
+    pages = [];
   const URL_TDB = /\/tableau-de-bord\/?(index\.html)?(\?.*)?$/i;
-  const URL_CARTE = /\/cartographie\/?(index\.html)?(\?.*)?$/i;
-  const URL_EXTR = /\/extractions\/?(index\.html)?(\?.*)?$/i;
+  // Suivi FPGC : seul le widget du tableau de bord existe (pas de cartographie ni d'extractions comme dans PRISME)
   const MODULES = {
     tdb: { dossier: "tableau-de-bord", nom: "Tableau de bord", re: URL_TDB },
-    carte: { dossier: "cartographie", nom: "Cartographie", re: URL_CARTE },
-    extr: { dossier: "extractions", nom: "Extractions", re: URL_EXTR },
   };
+  const ADRESSE_WIDGETS = "https://majouble.github.io/Suivi-de-formation/v2/";
 
   /* ---------- Page dédiée : vue Grist affichant le widget du tableau de bord ---------- */
   const optionsVue = (brut) => {
@@ -62,8 +58,6 @@
         })
         .filter(Boolean);
     pages = lire(URL_TDB);
-    pagesCarte = lire(URL_CARTE);
-    pagesExtr = lire(URL_EXTR);
   }
   function dessinerPages() {
     const zone = $("tdb-pages"),
@@ -72,36 +66,18 @@
       (mes.length
         ? `<div class="tdb-menu-info">Page${mes.length > 1 ? "s" : ""} de ce tableau : ${mes.map((page) => `« ${esc(page.nom)} »`).join(", ")}</div>
          <button role="menuitem" id="tdb-page-autre">Créer une autre page pour ce tableau</button>`
-        : `<div class="tdb-menu-info">Aucune page n'affiche encore ce tableau.</div><button role="menuitem" id="tdb-page-creer">Créer la page dédiée</button>`) +
-      (pagesCarte.length
-        ? `<div class="tdb-menu-info">Cartographie : ${pagesCarte.map((page) => `« ${esc(page.nom)} »`).join(", ")}</div><button role="menuitem" id="carte-page-autre">Créer une autre page Cartographie</button>`
-        : `<button role="menuitem" id="carte-page-creer" title="Page Grist avec le widget de cartographie (carte et export GeoJSON, KML, GPX, CSV, Shapefile)">Créer la page Cartographie</button>`) +
-      (pagesExtr.length
-        ? `<div class="tdb-menu-info">Extractions : ${pagesExtr.map((page) => `« ${esc(page.nom)} »`).join(", ")}</div><button role="menuitem" id="extr-page-autre">Créer une autre page Extractions</button>`
-        : `<button role="menuitem" id="extr-page-creer" title="Page Grist avec le widget d'extraction : une ligne par établissement, filtres (jours de mobilisation, qualification, valeur d'une colonne), export Excel">Créer la page Extractions</button>`);
+        : `<div class="tdb-menu-info">Aucune page n'affiche encore ce tableau.</div><button role="menuitem" id="tdb-page-creer">Créer la page dédiée</button>`);
     const creerPageTableau = () => {
-        fermerMenu();
-        creerPage("tdb");
-      },
-      goC = () => {
-        fermerMenu();
-        creerPage("carte");
-      };
+      fermerMenu();
+      creerPage("tdb");
+    };
     if ($("tdb-page-creer")) $("tdb-page-creer").addEventListener("click", creerPageTableau);
     if ($("tdb-page-autre")) $("tdb-page-autre").addEventListener("click", creerPageTableau);
-    if ($("carte-page-creer")) $("carte-page-creer").addEventListener("click", goC);
-    if ($("carte-page-autre")) $("carte-page-autre").addEventListener("click", goC);
-    const goE = () => {
-      fermerMenu();
-      creerPage("extr");
-    };
-    if ($("extr-page-creer")) $("extr-page-creer").addEventListener("click", goE);
-    if ($("extr-page-autre")) $("extr-page-autre").addEventListener("click", goE);
   }
   // Nom libre : « Tableau de bord », puis « Tableau de bord (2) »… (renommable ensuite dans Grist)
   async function creerPage(type = "tdb") {
     const descriptionPage = MODULES[type],
-      existantes = type === "tdb" ? pagesDe(pages, tableauCourant) : type === "extr" ? pagesExtr : pagesCarte;
+      existantes = pagesDe(pages, tableauCourant);
     const base = type === "tdb" ? tableauCourant.nom || descriptionPage.nom : descriptionPage.nom;
     const nom = existantes.length ? `${base} (${existantes.length + 1})` : base;
     try {
@@ -118,9 +94,9 @@
       try {
         url = new URL(`../${descriptionPage.dossier}/`, location.href).href;
       } catch (_) {
-        url = `https://majouble.github.io/test-formulaire/v2/${descriptionPage.dossier}/`;
+        url = `${ADRESSE_WIDGETS}${descriptionPage.dossier}/`;
       }
-      if (!/^https?:/.test(url)) url = `https://majouble.github.io/test-formulaire/v2/${descriptionPage.dossier}/`;
+      if (!/^https?:/.test(url)) url = `${ADRESSE_WIDGETS}${descriptionPage.dossier}/`;
       optionsSection.customView = JSON.stringify({
         ...vueCustom,
         mode: "url",
@@ -301,7 +277,6 @@
           </div></span></div>
       <div id="tdb-panneau" class="tdb-panneau" hidden></div>
       <p class="tdb-aide" id="tdb-aide"></p>
-      <p class="tdb-aide" id="tdb-etab" hidden></p>
       <div id="tdb-zone"></div>`;
     // (PRISME proposait ici les colonnes de l'établissement des signalements : sans objet pour le suivi FPGC)
     try {
@@ -503,34 +478,6 @@
     $("tdb-p-annuler").addEventListener("click", () => {
       zone.hidden = true;
     });
-  }
-  // Colonnes de l'établissement (UAI, nom, département, académie, coordonnées) absentes de la table des réponses : ajout en un clic
-  async function proposerColonnesEtab(config) {
-    const paragraphe = $("tdb-etab");
-    try {
-      const etape = Socle.planInstallation(await Socle.lireMeta(), config).etapes.find(
-        (proposition) => proposition.id === "rep-etablissement",
-      );
-      if (!etape) {
-        paragraphe.hidden = true;
-        return;
-      }
-      const identifiantsColonnes = etape.actions.map((action) => action[2]);
-      paragraphe.innerHTML = `Pour des lignes par UAI, des cartes par département, académie ou établissement et des exports lisibles, la table <b>${esc(table)}</b> peut recopier les informations de l'établissement : ${identifiantsColonnes.map(esc).join(", ")}.
-        <button class="secondaire" id="tdb-etab-ajouter">Ajouter ces colonnes</button> <span class="statut" id="tdb-etab-statut"></span>`;
-      paragraphe.hidden = false;
-      $("tdb-etab-ajouter").addEventListener("click", async () => {
-        const [resultat] = await Socle.appliquer([etape]);
-        if (!resultat.ok) {
-          $("tdb-etab-statut").textContent = `Ajout refusé par Grist (${resultat.erreur}).`;
-          return;
-        }
-        paragraphe.hidden = true;
-        if (recharger) await recharger();
-      });
-    } catch (_) {
-      paragraphe.hidden = true;
-    }
   }
   window.OngletTableauDeBord = { afficher };
   // Suivi FPGC v2 : onglet enregistré auprès de l'administration

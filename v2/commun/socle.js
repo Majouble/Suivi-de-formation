@@ -11,18 +11,23 @@
    - les clés des liens (recrutement, enquête, espace stagiaire) et les échelons (national, académique, départemental) ;
    - la lecture et l'écriture de la table Config ;
    - le modèle : lecture d'une table en lignes aux noms canoniques, actions d'écriture traduites, colonnes absentes
-     ignorées à l'écriture (plus de « KeyError » quand le document n'a pas encore une colonne).
+     ignorées à l'écriture (plus de « KeyError » quand le document n'a pas encore une colonne) ;
+   - la structure lue dans une copie rangée dans Config quand Grist cache les métadonnées (_grist_*) : « schema » pour
+     les pages publiques, « schema_personnel » pour les comptes du personnel qui ne sont pas propriétaires.
    Chargé par chaque page, après commun/outils.js et commun/donnees.js, avant commun/metier/.
 
    Définit (window.Socle) : VERSION, TABLE_CONFIG, TABLE_ADMIN, TABLE_FORMULAIRES, DEFAUTS_GENERAL, TABLES, COLONNES,
-     LIENS, ECHELONS, STATUTS_STAGE, STATUTS_CANDIDAT, json, typeBase, cibleRef, lireMeta, lireConfig, general,
-     actionConfig, ecrireConfig, nomsTables, associations, ouvrir, formuleAuteur, enLignes.
+     LIENS, ECHELONS, STATUTS_STAGE, STATUTS_CANDIDAT, STATUTS_COUVERTURE, COULEURS_STATUT, SEUILS, FONCTIONS_CIBLES,
+     json, normaliser, typeBase, cibleRef, typeAttendu, typeCompatible, formuleDe, formuleLien, formuleAuteur,
+     FORMULES_INIT_ANCIENNES, joursApresStage, MARQUE, lireMeta, lireConfig, general, actionConfig, ecrireConfig,
+     nomsTables, associations, enLignes, ouvrir, FAMILLES_PUBLIQUES, tablesPubliques, metaDepuisSchema,
+     metaGristDepuisSchema, copieStructure.
    Utilise : Donnees (lecture et écriture du document).
    ===================================================================== */
 (function () {
   "use strict";
 
-  const VERSION = "2.0.0-alpha.1 (30/11/2026)";
+  const VERSION = "2.0.0-alpha.2 (13/12/2026)";
 
   /* ---------- version publiée (repris de PRISME) ----------
      GitHub Pages laisse les navigateurs garder chaque fichier 10 minutes. Au chargement, la page lit version.json sans
@@ -224,7 +229,7 @@
     emargement: [
       C("Stage", "Ref:@stages"),
       C("Candidat", "Ref:@candidats"),
-      C("Date", "Date"),
+      C("Jour", "Date"),
       C("Demi_journee", "Choice"),
       C("Present", "Bool"),
       C("Auteur", "Text", { creer: true, init: "@formuleAuteur" }),
@@ -310,27 +315,61 @@
   };
 
   /* ---------- Formules ---------- */
+  // Marque des formules posées par le socle : l'installation ne met à jour que les formules qui la portent.
+  const MARQUE = "Socle FPGC v2";
   // Auteur d'une ligne (formule d'initialisation) : adresse du compte Grist, sinon la nature du lien utilisé.
+  // user.LinkKey ne porte que les clés présentes dans l'adresse : lire une clé absente (lk.UUID) lève AttributeError
+  // dans une formule (les règles d'accès, elles, la voient vide). D'où getattr(…, None).
+  // La colonne garde la valeur envoyée par le widget s'il en envoie une : elle informe, elle ne prouve rien.
   const formuleAuteur = () =>
     [
+      `# Auteur de la ligne : compte Grist, sinon nature du lien. ${MARQUE}.`,
       "if user.IsLoggedIn and user.Email and user.Email != 'anon@getgrist.com':",
       "  return user.Email",
       "lk = user.LinkKey",
-      `if lk.${LIENS.stagiaire.param}:`,
+      `if getattr(lk, "${LIENS.stagiaire.param}", None):`,
       "  return 'Stagiaire (lien personnel)'",
-      `if lk.${LIENS.recrutement.param}:`,
+      `if getattr(lk, "${LIENS.recrutement.param}", None):`,
       "  return 'Candidat (lien de recrutement)'",
-      `if lk.${LIENS.enquete.param}:`,
+      `if getattr(lk, "${LIENS.enquete.param}", None):`,
       "  return 'Enquête (lien)'",
       "return 'Inconnu'",
     ].join("\n");
+  // Formules d'initialisation des versions précédentes du socle, remplacées par l'installation (sans marque, la
+  // première version ne se reconnaît qu'à son texte exact).
+  const FORMULES_INIT_ANCIENNES = {
+    formuleAuteur: [
+      [
+        "if user.IsLoggedIn and user.Email and user.Email != 'anon@getgrist.com':",
+        "  return user.Email",
+        "lk = user.LinkKey",
+        `if lk.${LIENS.stagiaire.param}:`,
+        "  return 'Stagiaire (lien personnel)'",
+        `if lk.${LIENS.recrutement.param}:`,
+        "  return 'Candidat (lien de recrutement)'",
+        `if lk.${LIENS.enquete.param}:`,
+        "  return 'Enquête (lien)'",
+        "return 'Inconnu'",
+      ].join("\n"),
+    ],
+  };
 
   // Validité des liens (décision du 30/11) : recrutement jusqu'à la date choisie (à défaut, jusqu'au début du stage) ;
   // enquête et lien personnel jusqu'à la fin du stage + N jours (N = joursLienApresStage), sauf prolongation.
+  // Le lien personnel ne vaut qu'une fois la candidature retenue (Stagiaire ou Formé), et plus pour un stage annulé :
+  // avant, la clé ne montre au candidat que sa propre candidature (règles d'accès), pas le stage ni ses camarades.
   // Grist recalcule NOW() environ toutes les heures.
-  // Les colonnes DateTime:Europe/Paris rendent des dates à l'heure de Paris : .date() donne le jour calendaire.
-  const jourParis = (expr) => `${expr}.date()`;
+  // Les colonnes DateTime:Europe/Paris rendent des dates à l'heure de Paris : .date() donne le jour calendaire ; une
+  // colonne de type Date (acceptée à la place) rend déjà un jour.
+  const jourParis = (expr) => `(${expr}.date() if hasattr(${expr}, "date") else ${expr})`;
   const enTete = 'aujourdhui = NOW(tz="Europe/Paris").date()';
+  // Nombre de jours après la fin du stage : 0 est un choix (lien coupé le dernier jour) ; vide ou illisible : 30.
+  function joursApresStage(reglages) {
+    const brut = reglages && reglages.joursLienApresStage,
+      n = brut === "" || brut == null ? NaN : Number(brut);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : DEFAUTS_GENERAL.joursLienApresStage;
+  }
+  const STATUTS_LIEN_PERSONNEL = ["Stagiaire", "Formé"];
   const FORMULES = {
     formuleRecrutementValide: () =>
       [
@@ -347,24 +386,27 @@
         enTete,
         "fin = $Enquete_jusqu_au",
         "if not fin and $Date_de_fin_de_session:",
-        `  fin = DATEADD(${jourParis("$Date_de_fin_de_session")}, days=${Number(general.joursLienApresStage) || 30})`,
+        `  fin = DATEADD(${jourParis("$Date_de_fin_de_session")}, days=${joursApresStage(general)})`,
         "return bool($Satisfaction_UUID) and $Statut_du_stage != 'Annulé' and (not fin or aujourdhui <= fin)",
       ].join("\n"),
     formuleLienPersonnelValide: (general) =>
       [
-        "# Lien personnel du stagiaire utilisable (lu par les règles d'accès). Socle FPGC v2.",
+        "# Lien personnel du stagiaire utilisable (lu par les règles d'accès) : candidature retenue, lien non expiré. Socle FPGC v2.",
         enTete,
+        `if not $UUID_personnel or $Statut not in (${STATUTS_LIEN_PERSONNEL.map((x) => `"${x}"`).join(", ")}):`,
+        "  return False",
+        "if $Stage and $Stage.Statut_du_stage == 'Annulé':",
+        "  return False",
         "fin = $Lien_expire_le",
         "if not fin and $Stage and $Stage.Date_de_fin_de_session:",
-        `  fin = DATEADD(${jourParis("$Stage.Date_de_fin_de_session")}, days=${Number(general.joursLienApresStage) || 30})`,
-        "return bool($UUID_personnel) and (not fin or aujourdhui <= fin)",
+        `  fin = DATEADD(${jourParis("$Stage.Date_de_fin_de_session")}, days=${joursApresStage(general)})`,
+        "return not fin or aujourdhui <= fin",
       ].join("\n"),
     formuleAuteur,
   };
   /* Indicateurs de pilotage (reprise du widget de pilotage de la v1) : calculés par Grist dans le document, ils sont
      les mêmes pour tous les écrans (tableau de bord, vues Grist, exports), suivent les règles d'accès (chacun ne voit
      que les lignes de son périmètre) et servent aussi à l'échelon national. Noms de tables réels passés par noms. */
-  const MARQUE = "Socle FPGC v2";
   const pyFonctions = () => `FONCTIONS = ${JSON.stringify(FONCTIONS_CIBLES)}`;
   const pyStatut = (expr) =>
     [`t = ${expr}`, "if t is None:", "  return None", `return "Bon" if t >= ${SEUILS.bon} else ("À surveiller" if t >= ${SEUILS.surveiller} else "Critique")`].join("\n");
@@ -592,11 +634,14 @@
        m.supprimer(famille, id)       action RemoveRecord
        await m.ecrire(actions)        Donnees.ecrire ; renvoie les valeurs de retour (identifiants créés)
        m.ignorees                     colonnes ignorées à l'écriture (diagnostic) */
-  // Familles lues par les pages publiques (visiteurs munis d'une clé de lien, qui ne lisent pas les métadonnées
-  // _grist_* de Grist) : leur structure est recopiée dans Config › schema (commun/metier/schema-public.js).
+  // Seuls les propriétaires lisent les métadonnées _grist_* de Grist : la règle par défaut du document ferme tout aux
+  // autres, et Grist l'applique aussi aux tables _grist_*. Deux copies de la structure sont donc rangées dans Config
+  // (commun/metier/schema-public.js) :
+  // - « schema » : tables lues par les pages publiques, lisible par les visiteurs munis d'une clé de lien ;
+  // - « schema_personnel » : toutes les tables sauf la page d'administration, lisible par le personnel seulement.
   const FAMILLES_PUBLIQUES = ["config", "formulaires", "reference", "stages", "candidats", "intervenants", "planning", "emargement", "enquete", "notesModules", "modules"];
   const tablesPubliques = (noms) => FAMILLES_PUBLIQUES.map((f) => noms[f]).filter(Boolean);
-  // Métadonnées reconstituées à partir de la copie Config › schema
+  // Métadonnées reconstituées à partir d'une copie de la structure (Config › schema_personnel ou schema)
   function metaDepuisSchema(schema) {
     const meta = {};
     for (const [tableId, colonnes] of Object.entries((schema && schema.tables) || {})) {
@@ -605,16 +650,39 @@
     }
     return meta;
   }
+  // Même copie au format des tables _grist_Tables et _grist_Tables_column (colonnes parallèles), pour le tableau de bord
+  function metaGristDepuisSchema(schema) {
+    const T = { id: [], tableId: [], summarySourceTable: [] },
+      C = { id: [], parentId: [], colId: [], label: [], type: [], widgetOptions: [], isFormula: [], formula: [] };
+    Object.entries((schema && schema.tables) || {}).forEach(([tableId, colonnes], i) => {
+      T.id.push(i + 1);
+      T.tableId.push(tableId);
+      T.summarySourceTable.push(0);
+      for (const c of colonnes || []) {
+        C.id.push(C.id.length + 1);
+        C.parentId.push(i + 1);
+        C.colId.push(c.colId);
+        C.label.push(c.label || c.colId);
+        C.type.push(c.type || "Any");
+        C.widgetOptions.push(c.widgetOptions || "");
+        C.isFormula.push(!!c.isFormula);
+        C.formula.push(c.formula || "");
+      }
+    });
+    return { T, C };
+  }
+  // Copie de la structure lisible par la personne : celle du personnel, sinon celle des pages publiques
+  const copieStructure = (config) => (config && config.valeurs && (config.valeurs.schema_personnel || config.valeurs.schema)) || null;
   async function ouvrir(options = {}) {
     let meta, config, depuisSchema = false;
     try {
       meta = await lireMeta();
       config = await lireConfig(meta);
     } catch (erreur) {
-      // visiteur par lien : pas d'accès aux métadonnées ; structure lue dans Config › schema
+      // compte non propriétaire ou visiteur par lien : pas d'accès aux métadonnées ; structure lue dans Config
       config = await lireConfig();
-      if (!config || !config.valeurs.schema) throw erreur;
-      meta = metaDepuisSchema(config.valeurs.schema);
+      if (!copieStructure(config)) throw erreur;
+      meta = metaDepuisSchema(copieStructure(config));
       if (!meta[TABLE_CONFIG]) meta[TABLE_CONFIG] = { ref: null, tableId: TABLE_CONFIG, colonnes: { Cle: { colId: "Cle", type: "Text" }, Valeur: { colId: "Valeur", type: "Text" } } };
       depuisSchema = true;
     }
@@ -724,6 +792,9 @@
     formuleDe,
     formuleLien,
     formuleAuteur,
+    FORMULES_INIT_ANCIENNES,
+    joursApresStage,
+    MARQUE,
     lireMeta,
     lireConfig,
     general,
@@ -736,5 +807,7 @@
     FAMILLES_PUBLIQUES,
     tablesPubliques,
     metaDepuisSchema,
+    metaGristDepuisSchema,
+    copieStructure,
   };
 })();

@@ -44,7 +44,8 @@ const VERSION = fs
   .readFileSync(path.join(ICI, "..", "v2", "commun", "socle.js"), "utf8")
   .match(/VERSION = "([^ "]+)/)[1];
 const REMPLACEMENTS = [
-  [new RegExp(`\\b${VERSION.replace(/\./g, "\\.")}\\b`, "g"), "<VERSION>"],
+  // (?<![\d.]) plutôt que \b : la version s'affiche aussi collée à un « v » (« v2.0.0-alpha.2 »)
+  [new RegExp(`(?<![\\d.])${VERSION.replace(/\./g, "\\.")}(?!\\d)`, "g"), "<VERSION>"],
   [/\b\d{4}_\d{2}_\d{2}_\d{2}h\d{2}/g, "<HORODATAGE>"], // noms de fichiers exportés (2026_11_06_18h26_…)
   [/([-_])20\d{2}-\d{2}-\d{2}(\.(csv|xlsx|docx|json|zip|geojson|html))\b/g, "$1<JOUR>$2"], // date du jour dans un nom de fichier exporté
   [/\b20\d{6}-\d{4}\b/g, "<HORODATAGE>"], // noms de fichiers exportés (…-20261106-1740.csv)

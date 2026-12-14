@@ -151,8 +151,8 @@
       const utiles = traduites.filter((a) => !(a[0] === "UpdateRecord" && !Object.keys(a[3] || {}).length));
       if (!utiles.length) return { retValues: [] };
       const resultat = await Donnees.ecrire(utiles);
-      // réglages relus au prochain fetchTable
-      if (utiles.some((a) => a[1] === Socle.TABLE_CONFIG)) m.config = await Socle.lireConfig();
+      // réglages changés : modèle rouvert (m.general et m.reglage gardaient sinon les valeurs de l'ouverture)
+      if (utiles.some((a) => a[1] === Socle.TABLE_CONFIG)) await DocFPGC.ouvrir();
       return resultat;
     },
     // Lien d'une page du document (Config › pages), avec paramètres de clé de lien

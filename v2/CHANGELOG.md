@@ -24,3 +24,29 @@
 - Contrat du socle corrigé : colonnes réelles de `Etablissements_education_nationale` (`UAI`, `Code_departement`, `Libelle_academie`…), `Cibles_fonction_overrides`, `Objectifs_previsionnels.Annee` en texte (« 2026-2027 »).
 - Installation : étapes appliquées dans l'ordre du plan ; une colonne formule qui lit une table absente n'est pas proposée.
 - Tests : `tests-v2/formules.py`, interprète des formules du socle (sous-ensemble de Grist), et scénario `indicateurs`.
+
+## 2.0.0-alpha.2 (13/12/2026) — revue de code, sécurité des liens, nouvelles fonctions
+
+Branche `v2-revue-ameliorations`, issue de la revue de code du 13/12/2026 (rapport dans le projet).
+
+Corrections :
+- Comptes du personnel qui ne sont pas propriétaires : quand la structure est réservée aux propriétaires (règle par défaut `user.Access != OWNER → -CRUDS`), Grist leur refuse `_grist_Tables` et `_grist_Tables_column` ; la gestion des stages et le tableau de bord lisent alors la structure dans une copie `Config › schema_personnel` (toutes les tables sauf `Administration`), rafraîchie avec `schema` à l'installation, à la publication d'un formulaire, à l'application des règles et à l'ouverture de l'administration.
+- Règles d'accès : une candidature envoyée par le lien de recrutement ne peut porter ni décision (statut autre que « Candidat » ou « Liste d'attente »), ni sous-groupe, ni échéance de lien ; les colonnes des clés de recrutement et d'enquête ne sont plus lisibles par un visiteur muni d'une autre clé ; une note d'enquête par module est liée au stage de l'enquête (colonne pont `Satisfaction_modules.Stage_de_l_enquete`) ; `Preferences_tableau_bord` reçoit les règles de la v1 ; `Config › roles` lisible des pages publiques (associations de colonnes).
+- Lien personnel : valable seulement pour une candidature retenue (« Stagiaire » ou « Formé ») d'un stage qui n'est pas annulé ; un candidat sans décision ne voit, par son lien, que l'état de sa candidature. Validité de 0 jour après le stage acceptée ; valeur vide ou invalide : 30 jours.
+- Formules : `Auteur` ne plante plus quand le lien ne porte pas la clé attendue (`getattr`) et l'installation met à jour les formules d'initialisation du socle ; dates de début et de fin lues que la colonne soit de type Date ou Date et heure.
+- Installation : les règles posées par le socle sont réappliquées après chaque changement de structure (installation, noms des tables, associations, formulaires) ; bandeau à l'ouverture de l'administration quand elles ne correspondent plus ; la colonne `Departements` des comptes garde ses options d'affichage.
+- Accès : la sauvegarde d'origine (règles d'avant le socle) n'est jamais écrasée ; bouton « Restaurer les règles d'avant le socle ».
+- Formulaires : une deuxième publication ne recrée plus les colonnes déjà créées (modèle relu avant publication).
+- Configuration : l'export ne contient plus les copies de structure, l'URL du document ni les noms de tables locaux ; l'import ne remplace les associations de colonnes que sur demande ; la validité des liens est vérifiée (entier de 0 à 365).
+- Émargement : colonne `Jour` (et non `Date`) ; volume horaire de l'attestation compté par stagiaire (créneaux communs et ceux de son sous-groupe), avertissement quand un stagiaire sans sous-groupe a un planning par groupe.
+- Espace stagiaire : planning filtré sur les créneaux communs et ceux du sous-groupe ; stagiaire reconnu même quand ses camarades sont visibles (cellules masquées par les règles) ; « Se souvenir de moi » décoché par défaut.
+- Administration, tableau de bord : retrait des types de page propres à PRISME (carte, extraction) et d'un code mort ; adresse des widgets par défaut corrigée.
+- Réglages enregistrés par les widgets repris de la v1 relus aussitôt (plus de valeur périmée après enregistrement).
+
+Nouvelles fonctions :
+- Gestion des stages, onglet Préparation : carte « Liens du stage » (recrutement et enquête : ouvert, fermé, échéance ; liens personnels valables) et « Nouvelle clé » pour révoquer un lien diffusé par erreur.
+- Gestion des stages, onglet Stagiaires : export CSV pour publipostage (une ligne par candidat avec son lien personnel, sa validité et son échéance ; formules neutralisées) ; liste d'attente (places à proposer, premiers en attente dans l'ordre d'arrivée, « Remonter en candidature »), repère des candidatures sans décision depuis plus de 15 jours.
+- Enquête : avertissement avant une seconde réponse depuis le même navigateur.
+- Administration, onglet Sécurité : fiche imprimable pour le RSSI (principe, ce que permet chaque lien, durées, état des règles, anomalies : clés courtes ou en double, liens sans échéance, liens personnels prolongés de plus d'un an).
+
+Tests : scénario `revue-securite` (copie de structure du personnel, gestion des stages et tableau de bord ouverts par un compte non propriétaire, validité des liens personnels par `formules.py`, candidat sans décision, stagiaire et camarades masqués, publipostage, liste d'attente, fiche Sécurité) ; journaux de référence mis à jour pour les changements voulus.

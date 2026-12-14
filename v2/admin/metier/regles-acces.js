@@ -12,6 +12,14 @@
      départemental ne reçoit jamais les droits de toute son académie ;
    - tables du socle : Config (réglages, lecture selon la clé), Formulaires, Administration (propriétaires seuls :
      elle porte la page d'administration).
+   Revue du 13/12 (2.0.0-alpha.2) :
+   - une candidature déposée par lien ne peut fixer ni un statut retenu, ni un sous-groupe, ni une prolongation du lien
+     (une formule d'initialisation ne protège rien : Grist garde la valeur envoyée par le client) ;
+   - le lien personnel n'ouvre l'espace (stage, planning, camarades, émargement) qu'une fois la candidature retenue ;
+     avant, il ne montre au candidat que sa candidature et l'intitulé du stage ;
+   - les clés des liens d'un stage ne sont lues que par les visiteurs du lien correspondant (un candidat ne lit plus la
+     clé de l'enquête) ;
+   - une note de module ne se dépose que pour l'enquête du stage du lien (colonne pont Stage_de_l_enquete).
    Les noms de tables sont ceux du document (Socle.nomsTables) ; les colonnes citées sont les noms canoniques.
    Chargé par la page d'administration, après commun/socle.js.
 
@@ -26,8 +34,16 @@
   const COLONNES_CAMARADE_VISIBLES = ["Nom", "Prenom", "Sous_groupe", "Stage"];
   const COLONNE_EMARGEMENT_MODIFIABLE = "Present";
   const PARAMETRES_ACADEMIQUES_V1 = ["formulaireConfig", "satisfactionConfig"];
-  // clés de Config lisibles par les visiteurs munis d'une clé de lien valide (pages publiques)
-  const CONFIG_PUBLIQUE = ["general", "pages", "schema"];
+  // clés de Config lisibles par les visiteurs munis d'une clé de lien valide (pages publiques). « roles » : association
+  // des colonnes, sans quoi une page publique écrit sous le nom canonique dans un document aux colonnes renommées.
+  const CONFIG_PUBLIQUE = ["general", "pages", "roles", "schema"];
+  // statuts d'une candidature pas encore traitée : seuls statuts qu'un dépôt par lien peut fixer
+  const STATUTS_EN_ATTENTE = ["Candidat", "Liste d'attente"];
+  // colonnes d'un stage qui portent la clé d'un lien (lues par les seuls visiteurs de ce lien)
+  const COLONNES_CLE_RECRUTEMENT = ["UUID", "Lien_recrutement", "Formulaire_URL"];
+  const COLONNES_CLE_ENQUETE = ["Satisfaction_UUID", "Lien_enquete", "Satisfaction_URL"];
+  // colonnes d'une candidature qu'un dépôt par lien laisse vides (affectation et prolongation : décisions du personnel)
+  const COLONNES_DECIDEES_PAR_LE_PERSONNEL = ["Sous_groupe", "Lien_expire_le"];
   // clés de Config illisibles par le personnel (sauvegarde des règles)
   const CONFIG_RESERVEE = ["acces"];
 
@@ -63,6 +79,9 @@
       recrutement: `user.StageRecrutement.id${ctx.validiteRecrutement ? " and user.StageRecrutement.Recrutement_valide" : ""}`,
       satisfaction: `user.StageSatisfaction.id${ctx.validiteEnquete ? " and user.StageSatisfaction.Enquete_valide" : ""}`,
       sansCle: `not (user.LinkKey.${CLES.recrutement} or user.LinkKey.${CLES.satisfaction} or user.LinkKey.${CLES.stagiaire})`,
+      avecCle: `(user.LinkKey.${CLES.recrutement} or user.LinkKey.${CLES.satisfaction} or user.LinkKey.${CLES.stagiaire})`,
+      // candidat dont la candidature n'est pas encore traitée (lien personnel pas encore valable pour l'espace)
+      enAttente: ctx.validiteStagiaire && ctx.a("candidats", "Statut") ? `user.Stagiaire.id and user.Stagiaire.Statut in ${JSON.stringify(STATUTS_EN_ATTENTE)}` : null,
     };
   }
   const refus = (table) => ({
@@ -95,6 +114,8 @@
     ponts.push(pontAcademie("logistique", "$Reference_de_stage"));
     if (ctx.a("stages", "Departement_de_formation")) ponts.push(pontDepartement("logistique", "$Reference_de_stage"));
     ponts.push({ table: N.notesModules, col: "Academie_du_stage", type: `Ref:${N.reference}`, formula: "$Enquete.Academie_du_stage" });
+    // stage de l'enquête : une note de module ne se dépose que pour l'enquête du stage du lien
+    ponts.push({ table: N.notesModules, col: "Stage_de_l_enquete", type: `Ref:${N.stages}`, formula: "$Enquete.Stage" });
     if (ctx.a("stages", "Departement_de_formation"))
       ponts.push({ table: N.notesModules, col: "Departement_du_stage", type: "Text", formula: "$Enquete.Departement_du_stage" });
     if (ctx.etablissements) {
@@ -138,30 +159,61 @@
     const T = [];
     const table = (famille, description, rules, extra = {}) => N[famille] && T.push({ tableId: N[famille], famille, description, rules: [...rules, refus(N[famille])], ...extra });
 
-    table("stages", "Stages — lecture par lien valide (recrutement, enquête, stagiaire), sinon cloisonnement par académie ou département", [
+    const cleRecrutementDuStage = `user.LinkKey.${CLES.recrutement} and user.LinkKey.${CLES.recrutement} == rec.UUID`,
+      cleEnqueteDuStage = `user.LinkKey.${CLES.satisfaction} and user.LinkKey.${CLES.satisfaction} == rec.Satisfaction_UUID`;
+    table(
+      "stages",
+      "Stages — lecture par lien valide (recrutement, enquête, stagiaire), sinon cloisonnement par académie ou département",
+      [
+        {
+          label: "Visiteur muni d'un lien valide pour ce stage",
+          formula:
+            `(${cleRecrutementDuStage}${ctx.validiteRecrutement ? " and rec.Recrutement_valide" : ""})` +
+            ` or (${cleEnqueteDuStage}${ctx.validiteEnquete ? " and rec.Enquete_valide" : ""})` +
+            ` or (${C.stagiaire} and user.Stagiaire.Stage == rec.id)` +
+            (C.enAttente ? ` or (${C.enAttente} and user.Stagiaire.Stage == rec.id)` : ""),
+          perms: "+R",
+        },
+        { label: "Propriétaires (hors prévisualisation d'un lien)", formula: `${C.owner} and ${C.sansCle}`, perms: "+CRUD" },
+        { label: "Équipe nationale (hors prévisualisation d'un lien)", formula: `${C.national} and ${C.sansCle}`, perms: "+CRUD" },
+        ...personnel("Academie_de_formation", ctx.a("stages", "Departement_de_formation") ? "Departement_de_formation" : null).map((r) => ({
+          ...r,
+          label: `${r.label} (hors prévisualisation d'un lien)`,
+          formula: `${r.formula} and ${C.sansCle}`,
+        })),
+      ],
       {
-        label: "Visiteur muni d'un lien valide pour ce stage",
-        formula:
-          `(user.LinkKey.${CLES.recrutement} and user.LinkKey.${CLES.recrutement} == rec.UUID${ctx.validiteRecrutement ? " and rec.Recrutement_valide" : ""})` +
-          ` or (user.LinkKey.${CLES.satisfaction} and user.LinkKey.${CLES.satisfaction} == rec.Satisfaction_UUID${ctx.validiteEnquete ? " and rec.Enquete_valide" : ""})` +
-          ` or (${C.stagiaire} and user.Stagiaire.Stage == rec.id)`,
-        perms: "+R",
+        // deux jeux de colonnes distincts (Grist n'accepte une colonne que dans un seul jeu de règles de colonnes)
+        columnRules: [
+          {
+            description: `Clé du lien de recrutement (${COLONNES_CLE_RECRUTEMENT.join(", ")}) : illisible des visiteurs d'un autre lien`,
+            colIds: (cols) => cols.filter((c) => COLONNES_CLE_RECRUTEMENT.includes(c)),
+            rules: [{ label: "Visiteur par lien, hors lien de recrutement de ce stage", formula: `${C.avecCle} and not (${cleRecrutementDuStage})`, perms: "-R", memo: memo("clé du lien de recrutement réservée à ses destinataires") }],
+          },
+          {
+            description: `Clé du lien d'enquête (${COLONNES_CLE_ENQUETE.join(", ")}) : illisible des candidats et des stagiaires (un seul vote par personne ne se garantit pas, la clé ne doit pas circuler)`,
+            colIds: (cols) => cols.filter((c) => COLONNES_CLE_ENQUETE.includes(c)),
+            rules: [{ label: "Visiteur par lien, hors lien d'enquête de ce stage", formula: `${C.avecCle} and not (${cleEnqueteDuStage})`, perms: "-R", memo: memo("clé du lien d'enquête réservée à ses destinataires") }],
+          },
+        ],
       },
-      { label: "Propriétaires (hors prévisualisation d'un lien)", formula: `${C.owner} and ${C.sansCle}`, perms: "+CRUD" },
-      { label: "Équipe nationale (hors prévisualisation d'un lien)", formula: `${C.national} and ${C.sansCle}`, perms: "+CRUD" },
-      ...personnel("Academie_de_formation", ctx.a("stages", "Departement_de_formation") ? "Departement_de_formation" : null).map((r) => ({
-        ...r,
-        label: `${r.label} (hors prévisualisation d'un lien)`,
-        formula: `${r.formula} and ${C.sansCle}`,
-      })),
-    ]);
+    );
     table(
       "candidats",
       "Candidatures — dépôt par lien de recrutement valide, lecture de sa ligne et de son sous-groupe par le stagiaire",
       [
         owner(),
-        { label: "Dépôt de candidature avec le lien de recrutement de ce stage", formula: `${C.recrutement} and user.StageRecrutement.id == newRec.Stage`, perms: "+C" },
+        {
+          label: "Dépôt de candidature avec le lien de recrutement de ce stage (statut d'attente, sans affectation)",
+          formula: [
+            `${C.recrutement} and user.StageRecrutement.id == newRec.Stage`,
+            ...(ctx.a("candidats", "Statut") ? [`(not newRec.Statut or newRec.Statut in ${JSON.stringify(STATUTS_EN_ATTENTE)})`] : []),
+            ...COLONNES_DECIDEES_PAR_LE_PERSONNEL.filter((c) => ctx.a("candidats", c)).map((c) => `not newRec.${c}`),
+          ].join(" and "),
+          perms: "+C",
+        },
         { label: "Stagiaire : sa propre ligne", formula: `${C.stagiaire} and user.Stagiaire.id == rec.id`, perms: "+R" },
+        ...(C.enAttente ? [{ label: "Candidat en attente de décision : sa propre candidature (lecture)", formula: `${C.enAttente} and user.Stagiaire.id == rec.id`, perms: "+R" }] : []),
         {
           label: "Stagiaire : camarades de son sous-groupe (colonnes restreintes)",
           formula: `${C.stagiaire} and user.Stagiaire.Sous_groupe and user.Stagiaire.Stage == rec.Stage and user.Stagiaire.Sous_groupe == rec.Sous_groupe`,
@@ -222,7 +274,7 @@
     if (meta[N.notesModules])
       table("notesModules", "Notes par module — dépôt avec un lien d'enquête valide, lecture par le personnel", [
         owner(),
-        { label: "Réponse avec un lien d'enquête valide", formula: C.satisfaction, perms: "+C" },
+        { label: "Réponse avec le lien d'enquête de ce stage", formula: `${C.satisfaction} and user.StageSatisfaction.id == newRec.Stage_de_l_enquete`, perms: "+C" },
         national(),
         ...personnel(),
       ]);
@@ -324,6 +376,15 @@
           { label: "Visiteur muni d'un lien valide (lecture)", formula: visiteurValide, perms: "+R-CUD" },
           refus("Parametres_widget"),
         ],
+      });
+
+    // v1 : préférences du tableau de bord académique (pilotage v1), chaque académie sa ligne, tant que la v1 est en service
+    if (meta.Preferences_tableau_bord && meta.Preferences_tableau_bord.colonnes.Academie)
+      T.push({
+        tableId: "Preferences_tableau_bord",
+        famille: null,
+        description: "Préférences du tableau de bord de la v1 — chaque académie lit et modifie sa propre ligne",
+        rules: [owner(), national(), { label: "Académie : sa propre ligne", formula: C.academie("Academie"), perms: "+RU-CD" }, refus("Preferences_tableau_bord")],
       });
 
     const userAttributes = [

@@ -1,8 +1,8 @@
 EN-TÊTE : 3 stage(s) — 6 personnel(s) à l'annuaire
 ACCUEIL : Accueil | Calendrier et liste des stages. | + Créer un stage | ← | Novembre 2026 | →
 ONGLETS : stagiaires, preparation, ingenierie, emargement, satisfaction, cloture
-ONGLET stagiaires : 62 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
-ONGLET preparation : 50 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET stagiaires : 63 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
+ONGLET preparation : 57 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 ONGLET ingenierie : 83 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 ONGLET emargement : 32 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires
 ONGLET satisfaction : 30 lignes — F1 Lyon décembre Brouillon | 1003122626 · Lyon · F1 | 1 · Stagiaires

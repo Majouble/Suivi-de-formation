@@ -3,19 +3,31 @@
    ---------------------------------------------------------------------
    Réglages généraux (validité des liens, lien de décharge) et sauvegarde / reprise de la configuration.
    Export (repris de PRISME, admin/configuration.js, en plus simple) : un fichier JSON avec les clés de Config (sauf
-   les copies techniques et la sauvegarde des règles) et les formulaires. Import : analyse, puis application des
-   éléments cochés ; rien n'est supprimé. Ne sont repris ni les stages, ni les personnes, ni les règles d'accès.
+   les copies techniques, la sauvegarde des règles et les numéros de pages) et les formulaires. Ce qui est propre au
+   document d'origine n'est jamais repris : adresse du document et noms des tables (réglages généraux), numéros de
+   pages, copies de la structure ; l'association des colonnes est proposée décochée. Import : analyse, puis application
+   des éléments cochés ; rien n'est supprimé. Ne sont repris ni les stages, ni les personnes, ni les règles d'accès.
    Utilise : Admin, Socle (ecrireConfig, lireConfig, actionConfig, planInstallation, appliquer), Donnees.
    ===================================================================== */
 (function () {
   "use strict";
   const { esc } = Outils;
   const FORMAT = "suivi-fpgc-configuration";
-  const CLES_EXCLUES = new Set(["schema", "acces", "pages"]);
+  // clés propres au document : ni exportées, ni reprises d'un fichier
+  const CLES_EXCLUES = new Set(["schema", "schema_personnel", "acces", "pages"]);
+  // réglages généraux propres au document (adresse, noms de ses tables) : gardés tels quels à l'import
+  const GENERAL_LOCAL = ["urlDocument", "tables"];
+  // clés reprises seulement si on les coche (elles décrivent les colonnes du document d'origine)
+  const CLES_A_VERIFIER = new Set(["roles"]);
+  const sansLocal = (general) => Object.fromEntries(Object.entries(general || {}).filter(([k]) => !GENERAL_LOCAL.includes(k)));
 
   async function exporter(m) {
     const config = await Socle.lireConfig();
-    const cles = Object.fromEntries(Object.entries((config && config.valeurs) || {}).filter(([k]) => !CLES_EXCLUES.has(k)));
+    const cles = Object.fromEntries(
+      Object.entries((config && config.valeurs) || {})
+        .filter(([k]) => !CLES_EXCLUES.has(k))
+        .map(([k, v]) => [k, k === "general" ? sansLocal(v) : v]),
+    );
     const formulaires = (await m.lireSiPresente("formulaires")).map(({ id, Nom, Genre, Table, Brouillon, Publie }) => ({ id, Nom, Genre, Table, Brouillon, Publie }));
     return { format: FORMAT, version: Socle.VERSION, date: new Date().toISOString(), cles, formulaires };
   }
@@ -39,15 +51,17 @@
       <span class="statut" id="statut-export" role="status"></span></div>
       <div id="analyse-import"></div></section>`;
     zone.querySelector("#btn-cfg").onclick = async () => {
-      const jours = Math.max(0, parseInt(zone.querySelector("#cfg-jours").value, 10) || 0);
+      // champ vide : durée par défaut (30 jours) ; 0 est un choix (lien coupé le dernier jour du stage)
+      const saisie = zone.querySelector("#cfg-jours").value.trim(),
+        jours = saisie === "" ? Socle.DEFAUTS_GENERAL.joursLienApresStage : Number(saisie);
+      if (!Number.isInteger(jours) || jours < 0 || jours > 365) {
+        Admin.statut(zone.querySelector("#statut-cfg"), "Validité des liens : un nombre entier de jours, de 0 à 365.", "erreur");
+        return;
+      }
       try {
         await Socle.ecrireConfig("general", { ...g, joursLienApresStage: jours, lienDecharge: zone.querySelector("#cfg-decharge").value.trim(), urlDocument: zone.querySelector("#cfg-url").value.trim() });
-        // la durée entre dans les formules de validité : mise à jour par le plan d'installation
-        const neuf = await Admin.recharger();
-        const formules = Socle.planInstallation({ meta: neuf.meta, config: neuf.config }).etapes.filter((e) => e.id.startsWith("formules-"));
-        if (formules.length) await Socle.appliquer(formules);
-        await Admin.recharger();
-        Admin.statut(zone.querySelector("#statut-cfg"), `Enregistré.${formules.length ? " Formules de validité des liens mises à jour." : ""}`, "ok");
+        const formules = await majFormules();
+        Admin.statut(zone.querySelector("#statut-cfg"), `Enregistré.${formules ? " Formules de validité des liens mises à jour." : ""}`, "ok");
       } catch (e) {
         Admin.statut(zone.querySelector("#statut-cfg"), e.message, "erreur");
       }
@@ -75,13 +89,22 @@
       }
       const config = await Socle.lireConfig();
       const existants = await m.lireSiPresente("formulaires");
+      const actuelle = (cle) => (config && config.valeurs[cle]) || null;
+      // réglages généraux : ceux du fichier, sauf l'adresse et les noms des tables de ce document
+      const valeurReprise = (cle, valeur) => (cle === "general" ? { ...valeur, ...Object.fromEntries(GENERAL_LOCAL.filter((k) => actuelle("general") && k in actuelle("general")).map((k) => [k, actuelle("general")[k]])) } : valeur);
       const elements = [
-        ...Object.entries(donnees.cles || {}).map(([cle, valeur]) => ({
-          type: "cle",
-          cle,
-          valeur,
-          etat: !config || !(cle in config.valeurs) ? "créé" : JSON.stringify(config.valeurs[cle]) === JSON.stringify(valeur) ? "identique" : "remplacé",
-        })),
+        ...Object.entries(donnees.cles || {})
+          .filter(([cle]) => !CLES_EXCLUES.has(cle))
+          .map(([cle, brute]) => {
+            const valeur = valeurReprise(cle, cle === "general" ? sansLocal(brute) : brute);
+            return {
+              type: "cle",
+              cle,
+              valeur,
+              aVerifier: CLES_A_VERIFIER.has(cle),
+              etat: !config || !(cle in config.valeurs) ? "créé" : JSON.stringify(config.valeurs[cle]) === JSON.stringify(valeur) ? "identique" : "remplacé",
+            };
+          }),
         ...(donnees.formulaires || []).map((f) => {
           const meme = existants.find((x) => x.Nom === f.Nom);
           return { type: "formulaire", f, id: meme && meme.id, etat: !meme ? "créé" : meme.Publie === f.Publie && meme.Brouillon === f.Brouillon ? "identique" : "remplacé" };
@@ -91,7 +114,7 @@
       zoneAnalyse.innerHTML = `<h3>Contenu du fichier (${esc(donnees.date || "")})</h3><ul class="etapes">${elements
         .map(
           (el, i) =>
-            `<li class="ligne-etape"><input type="checkbox" id="imp-${i}" data-i="${i}" ${el.etat !== "identique" ? "checked" : ""}><label for="imp-${i}">${el.type === "cle" ? `Réglage « ${esc(el.cle)} »` : `Formulaire « ${esc(el.f.Nom)} »`} — <span class="badge ${el.etat === "identique" ? "ok" : "attention"}">${el.etat}</span></label></li>`,
+            `<li class="ligne-etape"><input type="checkbox" id="imp-${i}" data-i="${i}" ${el.etat !== "identique" && !el.aVerifier ? "checked" : ""}><label for="imp-${i}">${el.type === "cle" ? `Réglage « ${esc(el.cle)} »` : `Formulaire « ${esc(el.f.Nom)} »`} — <span class="badge ${el.etat === "identique" ? "ok" : "attention"}">${el.etat}</span>${el.aVerifier ? `<div class="detail">Association des colonnes du document d'origine : à ne reprendre que si ce document a les mêmes colonnes.</div>` : ""}${el.cle === "general" ? `<div class="detail">L'adresse de ce document et les noms de ses tables sont gardés.</div>` : ""}</label></li>`,
         )
         .join("")}</ul><div class="boutons"><button class="primaire" id="btn-import">Appliquer la sélection</button><span class="statut" id="statut-import"></span></div>`;
       zoneAnalyse.querySelector("#btn-import").onclick = async () => {
@@ -108,13 +131,25 @@
             }
           }
           await m.ecrire(actions);
+          // durée de validité ou noms changés : formules du socle mises à jour
+          const formules = choisis.some((el) => el.cle === "general" || el.cle === "roles") ? await majFormules() : 0;
           await Admin.recharger();
-          Admin.statut(zoneAnalyse.querySelector("#statut-import"), `${choisis.length} élément(s) repris.`, "ok");
+          Admin.statut(zoneAnalyse.querySelector("#statut-import"), `${choisis.length} élément(s) repris.${formules ? " Formules du socle mises à jour." : ""}`, "ok");
         } catch (err) {
           Admin.statut(zoneAnalyse.querySelector("#statut-import"), err.message, "erreur");
         }
       };
     };
+  }
+
+  // Formules du socle dépassées après un changement de réglage (durée de validité des liens) : mises à jour par le plan
+  // d'installation ; renvoie le nombre d'étapes appliquées
+  async function majFormules() {
+    const neuf = await Admin.recharger();
+    const formules = Socle.planInstallation({ meta: neuf.meta, config: neuf.config }).etapes.filter((e) => e.id.startsWith("formules-"));
+    if (formules.length) await Socle.appliquer(formules);
+    await Admin.recharger();
+    return formules.length;
   }
 
   Admin.onglet("configuration", { afficher });
