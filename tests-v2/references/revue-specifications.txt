@@ -2,6 +2,16 @@ FORMULES (dates d'un autre type) — erreurs : aucune
 FORMULES (dates d'un autre type) : F1 Lyon décembre : 2026-2027, recrutement ouvert | F1 Dijon janvier : 2026-2027, recrutement ouvert | F1 Lyon mars 2026 : 2025-2026, recrutement fermé
 INSTALLATION SANS ÉTABLISSEMENTS : Echelon (Échelon), Departements (Départements (échelon départemental)), Actif | Créer la table Departements | Departements : 7 indicateurs non créés
 INSTALLATION SANS ÉTABLISSEMENTS — colonnes de Departements : Code, Nom, Academie
+ÉLIGIBILITÉ — erreurs de formules : aucune
+ÉLIGIBILITÉ (formule) : Anne BERNARD : Prérequis suivi | Marc ROUX : Prérequis suivi | Tom GIRARD : Prérequis non trouvé | Zoé NOUVELLE : Inconnu de l'annuaire | Luc PETIT : Déjà formé à ce niveau
+ÉLIGIBILITÉ vue de Dijon, avec la formule : Anne : ok | Marc : ok | Tom : non-eligible | Zoé : attention | Luc : attention
+ÉLIGIBILITÉ vue de Dijon, recherche dans l'annuaire visible (avant) : Anne : attention | Marc : attention | Tom : non-eligible | Zoé : attention | Luc : attention
+NIVEAUX — tableau : F1 10 ← aucun | F2 20 ← F1 | F3 30 ← F2 (absent du référentiel) | ESA 40 ← F3 (absent du référentiel) | Recyclage F1 11 ← F1 (absent du référentiel) | Recyclage F2 21 ← F2 (absent du référentiel)
+NIVEAUX — statut : Enregistré. Formule d'éligibilité mise à jour.
+NIVEAUX — Config › formation : {"code":"22","prerequis":""} | seuil 80
+NIVEAUX — formule : PREREQUIS = {"F3":"F2","ESA":"F3","Recyclage F1":"F1","Recyclage F2":"F2"} | CODES = {"10":"F1","11":"Recyclage F1","21":"Recyclage F2","22":"F2","30":"F3","40":"ESA"}
+NIVEAUX — code invalide : Niveaux de formation : un code s'écrit avec deux chiffres (ex. 10).
+NIVEAUX — référence d'un stage F2 créé ensuite : 0701032227
 ESPACE, candidature en attente (planning refusé) : Paul DURAND | F1 Lyon décembre — du jeudi <DATE> au samedi <DATE> | Votre candidature a bien été reçue. Elle est en cours d'examen par l'organisation du stage. | Gardez ce lien : une fois votre candidature retenue, il donnera accès à votre espace (planning, sous-groupe, émargement). | v<VERSION> (<DATE>)
 ESPACE, lien expiré : Lien plus valable | Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage.
 ESPACE, sans clé : Lien plus valable | Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage.

@@ -16,10 +16,11 @@
      les pages publiques, « schema_personnel » pour les comptes du personnel qui ne sont pas propriétaires.
    Chargé par chaque page, après commun/outils.js et commun/donnees.js, avant commun/metier/.
 
-   Définit (window.Socle) : VERSION, TABLE_CONFIG, TABLE_ADMIN, TABLE_FORMULAIRES, DEFAUTS_GENERAL, TABLES, COLONNES,
-     LIENS, ECHELONS, STATUTS_STAGE, STATUTS_CANDIDAT, STATUTS_COUVERTURE, COULEURS_STATUT, SEUILS, FONCTIONS_CIBLES,
-     json, normaliser, typeBase, cibleRef, typeAttendu, typeCompatible, formuleDe, formuleLien, formuleAuteur,
-     FORMULES_INIT_ANCIENNES, joursApresStage, MARQUE, lireMeta, lireConfig, general, actionConfig, ecrireConfig,
+   Définit (window.Socle) : VERSION, TABLE_CONFIG, TABLE_ADMIN, TABLE_FORMULAIRES, DEFAUTS_GENERAL, DEFAUTS_FORMATION,
+     ELIGIBILITES, TABLES, COLONNES, LIENS, ECHELONS, STATUTS_STAGE, STATUTS_CANDIDAT, STATUTS_COUVERTURE, COULEURS_STATUT,
+     SEUILS, FONCTIONS_CIBLES, json, normaliser, typeBase, cibleRef, typeAttendu, typeCompatible, formuleDe, formuleLien,
+     formuleAuteur, FORMULES_INIT_ANCIENNES, joursApresStage, MARQUE, lireMeta, lireConfig, general, formation,
+     actionConfig, ecrireConfig,
      nomsTables, associations, enLignes, ouvrir, FAMILLES_PUBLIQUES, tablesPubliques, metaDepuisSchema,
      metaGristDepuisSchema, copieStructure.
    Utilise : Donnees (lecture et écriture du document).
@@ -74,6 +75,24 @@
     lienDecharge: "", // lien du modèle de décharge (ancien réglage dechargeUrl)
     urlDocument: "", // adresse du document (ancien réglage baseUrlDocument) : liens construits par les pages publiques
   };
+
+  // Niveaux de formation (Config › formation) : code à deux chiffres de la référence d'un stage, niveau à avoir suivi
+  // avant ; seuil de présence au-delà duquel le statut « Formé » est proposé. Les niveaux eux-mêmes sont les lignes
+  // « Niveau du stage » du référentiel ; un niveau absent d'ici n'a ni code (00) ni prérequis.
+  const DEFAUTS_FORMATION = {
+    niveaux: {
+      F1: { code: "10", prerequis: "" },
+      F2: { code: "20", prerequis: "F1" },
+      F3: { code: "30", prerequis: "F2" },
+      ESA: { code: "40", prerequis: "F3" },
+      "Recyclage F1": { code: "11", prerequis: "F1" },
+      "Recyclage F2": { code: "21", prerequis: "F2" },
+    },
+    seuilAssiduite: 80,
+  };
+  // Verdicts de la colonne Eligibilite (calculée par Grist) : acquis, à vérifier, non éligible
+  const ELIGIBILITES = { "Sans prérequis": "ok", "Prérequis suivi": "ok", "Déjà formé à ce niveau": "attention", "Inconnu de l'annuaire": "attention", "Prérequis non trouvé": "non-eligible" };
+  const COULEURS_ELIGIBILITE = { "Prérequis suivi": "#B8FEC9", "Déjà formé à ce niveau": "#FEECC2", "Inconnu de l'annuaire": "#FEECC2", "Prérequis non trouvé": "#FFE9E6" };
 
   const STATUTS_STAGE = ["Brouillon", "Clôturé", "Annulé"];
   const STATUTS_CANDIDAT = ["Candidat", "Liste d'attente", "Stagiaire", "Formé", "Non retenu"];
@@ -204,6 +223,7 @@
       C("Auteur", "Text", { creer: true, init: "@formuleAuteur" }),
       C("Cree_le", "DateTime:Europe/Paris", { creer: true, init: "NOW()", libelle: "Créé le" }),
       C("Annee_scolaire", "Text", { creer: true, formule: "@ind:cand_Annee_scolaire", libelle: "Année scolaire du stage" }),
+      C("Eligibilite", "Choice", { creer: true, formule: "@formuleEligibilite", libelle: "Éligibilité au niveau du stage", choix: Object.keys(ELIGIBILITES), couleurs: COULEURS_ELIGIBILITE }),
     ],
     intervenants: [
       C("Stage", "Ref:@stages"),
@@ -403,6 +423,52 @@
         `  fin = DATEADD(${jourParis("$Stage.Date_de_fin_de_session")}, days=${joursApresStage(general)})`,
         "return not fin or aujourdhui <= fin",
       ].join("\n"),
+    // Éligibilité : historique de la personne dans tout le document (annuaire, candidatures « Formé »), quelle que soit
+    // l'académie. Les règles d'accès ne laissent au personnel que l'annuaire de son académie ; la formule, calculée par
+    // Grist, voit tout et ne livre que son verdict. Codes et prérequis écrits dans la formule depuis Config › formation :
+    // l'onglet Configuration la met à jour quand ils changent.
+    formuleEligibilite: (general, contexte) => {
+      const n = contexte.noms || nomsTables(general),
+        niveaux = (contexte.formation || formation(null)).niveaux;
+      const prerequis = Object.fromEntries(Object.entries(niveaux).filter(([, v]) => v.prerequis).map(([k, v]) => [k, v.prerequis]));
+      const codes = Object.fromEntries(Object.entries(niveaux).filter(([, v]) => v.code).map(([k, v]) => [v.code, k]));
+      return [
+        `# Éligibilité au niveau du stage, sur l'historique de la personne dans tout le document. ${MARQUE}.`,
+        `PREREQUIS = ${JSON.stringify(prerequis)}`,
+        `CODES = ${JSON.stringify(codes)}`,
+        "def niveau_de(stage):",
+        "  n = stage.Niveau_du_stage if stage else None",
+        '  return n.Niveau_du_stage if hasattr(n, "Niveau_du_stage") else (n or "")',
+        "niveau = niveau_de($Stage)",
+        "if not niveau:",
+        "  return None",
+        "mel = ($Mel or '').strip()",
+        "def de_la_personne(table, **filtres):",
+        "  trouves = {}",
+        "  for m in set([mel, mel.lower()]) if mel else []:",
+        "    for r in table.lookupRecords(Mel=m, **filtres):",
+        "      trouves[r.id] = r",
+        "  if not mel and $Nom and $Prenom:",
+        "    for r in table.lookupRecords(Nom=$Nom, Prenom=$Prenom, **filtres):",
+        "      trouves[r.id] = r",
+        "  return list(trouves.values())",
+        `fiches = de_la_personne(${n.annuaire})`,
+        `formes = [c for c in de_la_personne(${n.candidats}, Statut="Formé") if c.id != $id]`,
+        "suivis = set(niveau_de(c.Stage) for c in formes)",
+        "for f in fiches:",
+        "  for ref in (f.References_de_stage or '').split(','):",
+        "    ref = ref.strip()",
+        "    if len(ref) == 10 and ref[6:8] in CODES:",
+        "      suivis.add(CODES[ref[6:8]])",
+        "if niveau in suivis:",
+        '  return "Déjà formé à ce niveau"',
+        "if niveau not in PREREQUIS:",
+        '  return "Sans prérequis"',
+        "if PREREQUIS[niveau] in suivis:",
+        '  return "Prérequis suivi"',
+        `return "Prérequis non trouvé" if (fiches or formes) else "Inconnu de l'annuaire"`,
+      ].join("\n");
+    },
     formuleAuteur,
   };
   /* Indicateurs de pilotage (reprise du widget de pilotage de la v1) : calculés par Grist dans le document, ils sont
@@ -494,7 +560,7 @@
       if (famille === "departements" && INDICATEURS[`dep_${cle}`]) cle = `dep_${cle}`;
       return INDICATEURS[cle](contexte.noms || nomsTables(contexte.general || DEFAUTS_GENERAL), famille).join("\n");
     }
-    if (texte.startsWith("@")) return FORMULES[texte.slice(1)](contexte.general || DEFAUTS_GENERAL);
+    if (texte.startsWith("@")) return FORMULES[texte.slice(1)](contexte.general || DEFAUTS_GENERAL, contexte);
     return texte;
   }
 
@@ -551,6 +617,11 @@
   }
   function general(config) {
     return { ...DEFAUTS_GENERAL, ...((config && config.valeurs && config.valeurs.general) || {}) };
+  }
+  // niveaux de formation : réglages du document, niveau par niveau, sur les valeurs par défaut
+  function formation(config) {
+    const valeur = (config && config.valeurs && config.valeurs.formation) || {};
+    return { ...DEFAUTS_FORMATION, ...valeur, niveaux: { ...DEFAUTS_FORMATION.niveaux, ...(valeur.niveaux || {}) } };
   }
   const maintenant = () => Date.now() / 1000;
   function actionConfig(config, cle, valeur) {
@@ -744,6 +815,7 @@
       depuisSchema,
       config,
       general: reglages,
+      formation: formation(config),
       noms,
       assoc,
       ignorees,
@@ -774,6 +846,8 @@
     TABLE_ADMIN,
     TABLE_FORMULAIRES,
     DEFAUTS_GENERAL,
+    DEFAUTS_FORMATION,
+    ELIGIBILITES,
     TABLES,
     COLONNES,
     LIENS,
@@ -799,6 +873,7 @@
     lireMeta,
     lireConfig,
     general,
+    formation,
     actionConfig,
     ecrireConfig,
     nomsTables,

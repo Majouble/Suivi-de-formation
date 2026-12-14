@@ -65,7 +65,7 @@
       const n = parseInt(v1[cleV1], 10);
       if (n > 0 && !pages[cle]) pagesV1[cle] = n;
     }
-    const ctx = { noms, general: reglages, pages: { ...pages, ...pagesV1 } };
+    const ctx = { noms, general: reglages, formation: S.formation(config), pages: { ...pages, ...pagesV1 } };
     const etapes = [];
     const ajouter = (etape) => etapes.push({ coche: true, manuel: false, actions: [], ...etape });
     const tablesCreees = new Set();

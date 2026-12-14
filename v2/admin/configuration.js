@@ -1,7 +1,8 @@
 /* =====================================================================
    Suivi FPGC v2 — administration, onglet « Configuration »
    ---------------------------------------------------------------------
-   Réglages généraux (validité des liens, lien de décharge) et sauvegarde / reprise de la configuration.
+   Réglages généraux (validité des liens, lien de décharge), niveaux de formation (codes, prérequis, seuil de présence)
+   et sauvegarde / reprise de la configuration.
    Export (repris de PRISME, admin/configuration.js, en plus simple) : un fichier JSON avec les clés de Config (sauf
    les copies techniques, la sauvegarde des règles et les numéros de pages) et les formulaires. Ce qui est propre au
    document d'origine n'est jamais repris : adresse du document et noms des tables (réglages généraux), numéros de
@@ -44,6 +45,7 @@
         <input type="text" id="cfg-decharge" style="width:100%" value="${esc(g.lienDecharge || "")}"></label>
       <p class="aide">Le lien de recrutement d'un stage reste ouvert jusqu'à la date choisie dans le stage (« Recrutement ouvert jusqu'au »), à défaut jusqu'au début du stage.</p>
       <div class="boutons"><button class="primaire" id="btn-cfg">Enregistrer</button><span class="statut" id="statut-cfg" role="status"></span></div></section>
+      ${await carteFormation(m)}
       <section class="carte"><h2>Sauvegarder ou reprendre une configuration</h2>
       <p class="aide">Fichier JSON : réglages (tableau de bord, réglages généraux…) et formulaires. Utile pour transmettre une configuration d'un document à un autre. Les stages, les personnes et les règles d'accès ne sont pas repris.</p>
       <div class="boutons"><button class="secondaire" id="btn-export">Télécharger la configuration</button>
@@ -66,6 +68,7 @@
         Admin.statut(zone.querySelector("#statut-cfg"), e.message, "erreur");
       }
     };
+    zone.querySelector("#btn-formation").onclick = () => enregistrerFormation(zone);
     zone.querySelector("#btn-export").onclick = async () => {
       const contenu = JSON.stringify(await exporter(m), null, 2);
       const a = document.createElement("a");
@@ -132,7 +135,7 @@
           }
           await m.ecrire(actions);
           // durée de validité ou noms changés : formules du socle mises à jour
-          const formules = choisis.some((el) => el.cle === "general" || el.cle === "roles") ? await majFormules() : 0;
+          const formules = choisis.some((el) => ["general", "roles", "formation"].includes(el.cle)) ? await majFormules() : 0;
           await Admin.recharger();
           Admin.statut(zoneAnalyse.querySelector("#statut-import"), `${choisis.length} élément(s) repris.${formules ? " Formules du socle mises à jour." : ""}`, "ok");
         } catch (err) {
@@ -140,6 +143,51 @@
         }
       };
     };
+  }
+
+  /* ---------- Niveaux de formation (Config › formation) ----------
+     Niveaux du référentiel (lignes « Niveau du stage »), puis ceux des réglages qui n'y figurent pas. Le code fait la
+     référence des stages ; le prérequis est vérifié par la colonne Eligibilite (formule mise à jour à l'enregistrement). */
+  async function carteFormation(m) {
+    const f = m.formation;
+    const duReferentiel = (await m.lireSiPresente("reference")).map((r) => r.Niveau_du_stage).filter(Boolean);
+    const niveaux = [...new Set([...duReferentiel, ...Object.keys(f.niveaux)])];
+    const ligne = (n) => {
+      const v = f.niveaux[n] || {};
+      const choix = ["", ...niveaux.filter((x) => x !== n)].map((x) => `<option value="${esc(x)}" ${x === (v.prerequis || "") ? "selected" : ""}>${x ? esc(x) : "aucun"}</option>`).join("");
+      return `<tr data-niveau="${esc(n)}"><td><strong>${esc(n)}</strong>${duReferentiel.includes(n) ? "" : ` <span class="badge attention">absent du référentiel</span>`}</td>
+        <td><input type="text" class="niv-code" maxlength="2" style="width:4em" value="${esc(v.code || "")}" aria-label="Code de ${esc(n)}"></td>
+        <td><select class="niv-prerequis" aria-label="Prérequis de ${esc(n)}">${choix}</select></td></tr>`;
+    };
+    return `<section class="carte"><h2>Niveaux de formation</h2>
+      <p class="aide">Le code (deux chiffres) entre dans la référence de chaque stage créé. Le prérequis est vérifié pour chaque candidature par la colonne « Éligibilité », calculée par Grist sur tout l'historique de la personne (annuaire et stages précédents, toutes académies) : le personnel d'une académie n'en voit que le verdict. Pour ajouter un niveau, ajoutez-le d'abord au référentiel.</p>
+      <table class="liste"><thead><tr><th>Niveau</th><th>Code</th><th>Prérequis</th></tr></thead><tbody>${niveaux.map(ligne).join("")}</tbody></table>
+      <label class="champ"><span>Présence minimale pour proposer le statut « Formé » (%)</span>
+        <input type="number" id="cfg-seuil" min="1" max="100" value="${esc(f.seuilAssiduite)}"></label>
+      <div class="boutons"><button class="primaire" id="btn-formation">Enregistrer</button><span class="statut" id="statut-formation" role="status"></span></div></section>`;
+  }
+  async function enregistrerFormation(zone) {
+    const statut = zone.querySelector("#statut-formation");
+    const niveaux = {};
+    for (const tr of zone.querySelectorAll("tr[data-niveau]"))
+      niveaux[tr.dataset.niveau] = { code: tr.querySelector(".niv-code").value.trim(), prerequis: tr.querySelector(".niv-prerequis").value };
+    const codes = Object.values(niveaux).map((v) => v.code).filter(Boolean);
+    const seuil = Number(zone.querySelector("#cfg-seuil").value);
+    const erreur = codes.some((c) => !/^\d{2}$/.test(c))
+      ? "un code s'écrit avec deux chiffres (ex. 10)."
+      : new Set(codes).size !== codes.length
+        ? "deux niveaux ont le même code."
+        : !(seuil >= 1 && seuil <= 100)
+          ? "la présence minimale est un pourcentage de 1 à 100."
+          : "";
+    if (erreur) return Admin.statut(statut, `Niveaux de formation : ${erreur}`, "erreur");
+    try {
+      await Socle.ecrireConfig("formation", { niveaux, seuilAssiduite: seuil });
+      const formules = await majFormules();
+      Admin.statut(statut, `Enregistré.${formules ? " Formule d'éligibilité mise à jour." : ""}`, "ok");
+    } catch (e) {
+      Admin.statut(statut, e.message, "erreur");
+    }
   }
 
   // Formules du socle dépassées après un changement de réglage (durée de validité des liens) : mises à jour par le plan

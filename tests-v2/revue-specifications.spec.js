@@ -1,9 +1,11 @@
 // Revue du 14/12 (2.0.0-alpha.3) : liens refusés par les règles d'accès (lien expiré, candidat en attente : pages
 // publiques sans erreur technique), création d'un stage avec son département (compte départemental), moyennes de
-// l'enquête sans les notes laissées vides.
+// l'enquête sans les notes laissées vides, formules de dates d'un autre type, installation sans référentiel des
+// établissements ; éligibilité calculée par Grist sur tout l'historique (stage F2 à Dijon, candidats formés F1 à Lyon),
+// niveaux de formation réglés dans l'administration.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
-const { __C, ouvrir, docDe, lignes, colonnes, texte, prepare, vueVisiteur } = require("./outils-test");
+const { __C, ouvrir, docDe, lignes, colonnes, colonne, texte, prepare, vueVisiteur } = require("./outils-test");
 const { documentV17 } = require("./donnees/document-v17");
 
 const CONFIG_PUBLIQUE = ["general", "pages", "roles", "schema"];
@@ -24,6 +26,14 @@ function poser(doc, table, id, champs) {
     t[c][i] = v;
   }
 }
+// Nouvelle ligne (format en colonnes du faux Grist) ; rend son numéro
+function ajouterLigne(doc, table, champs) {
+  const t = doc.__data[table], id = Math.max(0, ...t.id) + 1;
+  for (const c of Object.keys(champs)) if (!t[c]) t[c] = t.id.map(() => null);
+  t.id.push(id);
+  for (const c of Object.keys(t)) if (c !== "id") t[c].push(c in champs ? champs[c] : null);
+  return id;
+}
 // Type d'une colonne du document (métadonnées du faux Grist)
 function typer(doc, table, col, type) {
   const T = doc._grist_Tables, C = doc._grist_Tables_column, ref = T.id[T.tableId.indexOf(table)];
@@ -33,6 +43,7 @@ function typer(doc, table, col, type) {
 (async () => {
   const browser = await chromium.launch({ executablePath: __C.chromium });
   const doc = await prepare(browser, documentV17());
+  let page;
 
   // --- formules : colonnes de dates d'un autre type que prévu (Date au lieu de Date et heure, et inversement) ---
   const autresTypes = JSON.parse(JSON.stringify(doc));
@@ -49,11 +60,61 @@ function typer(doc, table, col, type) {
   tablesSans.tableId[tablesSans.tableId.indexOf("Etablissements_education_nationale")] = "Ancien_referentiel";
   sansEtablissements.__data.Ancien_referentiel = sansEtablissements.__data.Etablissements_education_nationale;
   delete sansEtablissements.__data.Etablissements_education_nationale;
-  let page = await ouvrir(browser, "admin/index.html", sansEtablissements);
+  page = await ouvrir(browser, "admin/index.html", sansEtablissements);
   console.log("INSTALLATION SANS ÉTABLISSEMENTS :", (await texte(page, "#plan")).split("\n").filter((l) => /Departements/.test(l)).join(" | "));
   await page.click("#btn-appliquer");
   await page.waitForTimeout(1500);
   console.log("INSTALLATION SANS ÉTABLISSEMENTS — colonnes de Departements :", colonnes(await docDe(page), "Departements").join(", "));
+  await page.close();
+
+  // --- éligibilité calculée par Grist : stage F2 à Dijon, historique dans tout le document ---
+  const avecF2 = JSON.parse(JSON.stringify(doc));
+  const debut = Date.parse("2027-02-10T09:00:00+01:00") / 1000;
+  const stageF2 = ajouterLigne(avecF2, "BD_Stages2", { Reference_de_stage: "0710022027", Intitule: "F2 Dijon février", Academie_de_formation: 2, Niveau_du_stage: 5, Statut_du_stage: "Brouillon", Date_de_debut_de_session: debut, Date_de_fin_de_session: debut + 2 * 86400, Effectif_theorique: 10 });
+  poser(avecF2, "Annuaire_FPGC", 3, { References_de_stage: "1015031026" }); // Marc ROUX : F1 à Lyon (code 10 de la référence)
+  poser(avecF2, "Annuaire_FPGC", 2, { References_de_stage: "1015031026, 0712012026" }); // Luc PETIT : F1 puis F2 (code 20)
+  for (const [Nom, Prenom, Mel] of [["BERNARD", "Anne", "a.bernard@ac-lyon.fr"], ["ROUX", "Marc", "M.Roux@ac-lyon.fr"], ["GIRARD", "Tom", "t.girard@ac-dijon.fr"], ["NOUVELLE", "Zoé", "z.nouvelle@ac-dijon.fr"], ["PETIT", "Luc", "l.petit@ac-lyon.fr"]])
+    ajouterLigne(avecF2, "Candidats_du_stage", { Stage: stageF2, Nom, Prenom, Mel, Statut: "Candidat" });
+  const eligibles = calculer(avecF2, "revue-specifications-eligibilite");
+  console.log("ÉLIGIBILITÉ — erreurs de formules :", eligibles.erreurs);
+  console.log("ÉLIGIBILITÉ (formule) :", lignes(eligibles.doc, "Candidats_du_stage").filter((c) => c.Stage === stageF2).map((c) => `${c.Prenom} ${c.Nom} : ${c.Eligibilite}`).join(" | "));
+  // compte de Dijon : il ne lit que l'annuaire, les stages et les candidatures de son académie
+  const vueDijon = (d) => vueVisiteur(d, { Annuaire_FPGC: (a) => a.Academie_d_affectation === 2, BD_Stages2: (s) => s.Academie_de_formation === 2, Candidats_du_stage: (c) => c.Stage === stageF2 });
+  const verdicts = async (d) => {
+    const p = await ouvrir(browser, "gestion-stages/index.html", d, { avant: "window.__VISITEUR__=true;", attente: 1500 });
+    const textes = await p.evaluate((id) => {
+      const stage = byId("BD_Stages2", id);
+      return candidatesForStage(id).map((c) => `${c.Prenom} : ${eligibiliteVerdict(c, stage).status}`);
+    }, stageF2);
+    await p.close();
+    return textes.join(" | ");
+  };
+  console.log("ÉLIGIBILITÉ vue de Dijon, avec la formule :", await verdicts(vueDijon(eligibles.doc)));
+  const sansFormule = vueDijon(eligibles.doc);
+  sansFormule.__data.Candidats_du_stage.Eligibilite = sansFormule.__data.Candidats_du_stage.id.map(() => null);
+  console.log("ÉLIGIBILITÉ vue de Dijon, recherche dans l'annuaire visible (avant) :", await verdicts(sansFormule));
+  // niveaux de formation réglés dans l'administration : F2 sans prérequis, code 22
+  page = await ouvrir(browser, "admin/index.html", doc);
+  await page.click("nav button[data-onglet=configuration]");
+  await page.waitForTimeout(800);
+  console.log("NIVEAUX — tableau :", (await page.$$eval("tr[data-niveau]", (t) => t.map((x) => `${x.dataset.niveau} ${x.querySelector(".niv-code").value} ← ${x.querySelector(".niv-prerequis").value || "aucun"}${x.querySelector(".badge") ? " (absent du référentiel)" : ""}`))).join(" | "));
+  await page.selectOption('tr[data-niveau="F2"] .niv-prerequis', "");
+  await page.fill('tr[data-niveau="F2"] .niv-code', "22");
+  await page.click("#btn-formation");
+  await page.waitForTimeout(1200);
+  console.log("NIVEAUX — statut :", await texte(page, "#statut-formation"));
+  let apres = await docDe(page);
+  const formation = JSON.parse(lignes(apres, "Config").find((l) => l.Cle === "formation").Valeur);
+  console.log("NIVEAUX — Config › formation :", JSON.stringify(formation.niveaux.F2), "| seuil", formation.seuilAssiduite);
+  console.log("NIVEAUX — formule :", colonne(apres, "Candidats_du_stage", "Eligibilite").formula.split("\n").filter((l) => /^(PREREQUIS|CODES)/.test(l)).join(" | "));
+  await page.fill('tr[data-niveau="F1"] .niv-code', "2");
+  await page.click("#btn-formation");
+  await page.waitForTimeout(400);
+  console.log("NIVEAUX — code invalide :", await texte(page, "#statut-formation"));
+  await page.close();
+  // le code réglé fait la référence d'un stage créé ensuite
+  page = await ouvrir(browser, "gestion-stages/index.html", apres, { attente: 1500 });
+  console.log("NIVEAUX — référence d'un stage F2 créé ensuite :", await page.evaluate(() => generateReference("07", Date.parse("2027-03-01T09:00:00+01:00") / 1000, "F2")));
   await page.close();
 
   // --- liens refusés par les règles d'accès : Grist refuse la table entière, la page le dit simplement ---

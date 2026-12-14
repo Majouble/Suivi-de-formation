@@ -102,10 +102,8 @@ function bindEmargementCard(stage) {
 /* groupée des formés à l'annuaire + génération des attestations.          */
 /* ---------------------------------------------------------------------- */
 
-// Seuil par défaut (%) au-delà duquel un stagiaire est suggéré au statut "Formé". Choix de
-// conception assumé (non demandé explicitement par l'utilisateur) : à ajuster ici si besoin, le
-// widget n'expose pas encore de réglage pour cette valeur.
-const SEUIL_ASSIDUITE_FORME = 80;
+// Seuil (%) au-delà duquel un stagiaire est suggéré au statut "Formé" : SEUIL_ASSIDUITE_FORME, réglé
+// dans Config › formation (voir fondations/constantes.js).
 
 // Taux de présence d'UN candidat sur L'ENSEMBLE des créneaux possibles du stage (contrairement à
 // tauxDePresence ci-dessus, qui ne compte que les lignes Emargement_du_stage déjà créées, pour le

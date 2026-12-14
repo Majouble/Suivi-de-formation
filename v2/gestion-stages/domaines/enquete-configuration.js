@@ -166,13 +166,17 @@ function renderStagiaires(stage) {
   // affiché ici en badge en lecture seule plutôt qu'avec un sélecteur qui laisserait croire qu'on
   // peut encore choisir ce statut depuis cet écran.
   const statutOptions = ['Candidat', "Liste d'attente", 'Stagiaire', 'Non retenu'];
+  // verdict d'éligibilité calculé par Grist (colonne Eligibilite), sauf « Sans prérequis » qui n'apprend rien
+  const BADGE_ELIGIBILITE = { ok: 'badge-forme', attention: 'badge-attente', 'non-eligible': 'badge-nonretenu' };
+  const badgeEligibilite = (c) => (c.Eligibilite && c.Eligibilite !== 'Sans prérequis' && Socle.ELIGIBILITES[c.Eligibilite]
+    ? ` <span class="badge ${BADGE_ELIGIBILITE[Socle.ELIGIBILITES[c.Eligibilite]]}" title="Éligibilité calculée sur tout l'historique de la personne">${escapeHtml(c.Eligibilite)}</span>` : '');
 
   const rowsHtml = candidates.length ? candidates.slice().sort((a, b) => (a.Nom || '').localeCompare(b.Nom || '', 'fr')).map((c) => {
     const statutCell = c.Statut === 'Formé'
       ? `<span class="badge ${STATUT_BADGE_CANDIDAT['Formé']}">Formé</span>`
       : `<select class="cand-statut" data-cand-id="${c.id}">${statutOptions.map((s) => `<option value="${s}" ${c.Statut === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
     return `<tr>
-      <td>${escapeHtml(c.Nom || '')} ${escapeHtml(c.Prenom || '')}${badgeDoublon(c, doublons, candidates)}</td>
+      <td>${escapeHtml(c.Nom || '')} ${escapeHtml(c.Prenom || '')}${badgeDoublon(c, doublons, candidates)}${badgeEligibilite(c)}</td>
       <td>${escapeHtml(c.Mel || '')}</td>
       <td>${statutCell}</td>
       <td>
@@ -282,10 +286,23 @@ function prerequisPourNiveau(niveauLabel) {
 
 // Retourne un verdict structuré {status, message} sans effet de bord (utilisable pour un
 // candidat seul comme pour une vérification groupée). status ∈ 'ok' | 'attention' | 'non-eligible'.
+// Verdict de la colonne Eligibilite quand elle existe : calculé par Grist sur tout l'annuaire et toutes les
+// candidatures, quelle que soit l'académie. À défaut, recherche dans la seule partie de l'annuaire visible ici.
 function eligibiliteVerdict(candidat, stage) {
   const niveau = stageNiveauRow(stage);
   const niveauLabel = niveau ? niveau.Niveau_du_stage : null;
   const prereq = niveauLabel ? prerequisPourNiveau(niveauLabel) : null;
+  const calcule = Socle.ELIGIBILITES[candidat.Eligibilite];
+  if (calcule) {
+    const precision = {
+      'Sans prérequis': `aucun prérequis pour le niveau ${niveauLabel || '—'}.`,
+      'Prérequis suivi': `prérequis ${prereq || ''} suivi (historique de tout le document, toutes académies).`,
+      'Déjà formé à ce niveau': `déjà formé au niveau ${niveauLabel || '—'} : à vérifier (recyclage, doublon).`,
+      "Inconnu de l'annuaire": `personne absente de l'annuaire et des stages précédents : prérequis ${prereq || ''} à vérifier.`,
+      'Prérequis non trouvé': `prérequis ${prereq || ''} absent de l'historique de la personne (toutes académies) — décision laissée à l'équipe administrative.`,
+    }[candidat.Eligibilite];
+    return { status: calcule, message: `${candidat.Eligibilite} : ${precision}` };
+  }
   if (!prereq) return { status: 'ok', message: `Aucun prérequis requis pour le niveau ${niveauLabel || '—'} — candidature éligible d'office.` };
   const match = findInAnnuaire(candidat.Nom, candidat.Prenom, candidat.Mel);
   if (!match) return { status: 'attention', message: `Prérequis ${prereq} requis pour ${niveauLabel} — aucune correspondance dans l'annuaire, à vérifier manuellement.` };
