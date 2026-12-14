@@ -1,11 +1,39 @@
 /* Suivi FPGC v2 — gestion des stages : domaines/cloture.js. Fichier issu du découpage de gestion-stage-fpgc.js (v1) ; les
    fichiers du widget forment un seul script (chargés dans l'ordre de index.html, noms partagés). */
-/* ---------------------------------------------------------------------- */
-/* Onglet 6 — Clôture du stage (60e échange : trimmé à Bilan + Actions,    */
-/* l'émargement et les résultats de l'enquête de satisfaction ont chacun   */
-/* leur propre onglet désormais, voir renderEmargement/renderSatisfaction  */
-/* ci-dessus)                                                              */
-/* ---------------------------------------------------------------------- */
+/* Onglet 6 — Clôture du stage : bilan, actions sur le stage, effacement des réponses utiles au seul déroulement du
+   stage. L'émargement et les résultats de l'enquête ont chacun leur onglet (emargement.js, enquete-resultats.js). */
+
+/* Réponses utiles au seul déroulement du stage : questions du formulaire de recrutement cochées « Effacée après le
+   stage » (naissance, téléphone, logistique du séjour, tailles). Une fois le stage clôturé ou annulé, l'organisation
+   les efface : la candidature reste (statut, émargement, annuaire des formés), seules ces réponses sont vidées. */
+function reponsesTemporaires(stage) {
+  const questions = QUESTIONS_RECRUTEMENT.filter((q) => q.temporaire && q.colonneCible && hasColumn('Candidats_du_stage', q.colonneCible));
+  const vide = (q) => (q.type === 'Case à cocher' ? false : ['Texte', 'TexteLong', 'Choix'].includes(q.type) ? '' : null);
+  const remplie = (v) => v !== null && v !== undefined && v !== '' && v !== false;
+  return {
+    questions,
+    champs: Object.fromEntries(questions.map((q) => [q.colonneCible, vide(q)])),
+    concernees: candidatesForStage(stage.id).filter((c) => questions.some((q) => remplie(c[q.colonneCible]))),
+  };
+}
+
+function carteReponsesTemporaires(stage) {
+  const { questions, concernees } = reponsesTemporaires(stage);
+  if (!questions.length) return '';
+  const termine = stage.Statut_du_stage === 'Clôturé' || stage.Statut_du_stage === 'Annulé';
+  const n = concernees.length;
+  const etat = n ? `<strong>${n}</strong> candidature${n > 1 ? 's en contiennent' : ' en contient'} encore.` : 'Aucune candidature n\'en contient plus.';
+  return `
+    <div class="card">
+      <h3>Réponses utiles au seul déroulement du stage</h3>
+      <p class="section-sub">${escapeHtml(questions.map((q) => q.libelle).join(' ; '))}. Elles ne servent plus une fois le stage terminé : effacez-les après la clôture. La candidature, son statut, l'émargement et l'annuaire des formés sont conservés.</p>
+      <p id="purgeEtat">${etat}</p>
+      <div class="actions-bar">
+        <button type="button" class="btn btn-secondary" id="btnPurger" ${termine && n ? '' : 'disabled'}>Effacer ces réponses</button>
+      </div>
+      ${termine ? '' : '<p class="field-help">Possible une fois le stage clôturé ou annulé.</p>'}
+    </div>`;
+}
 
 function renderCloture(stage) {
   const candidates = candidatesForStage(stage.id);
@@ -40,6 +68,7 @@ function renderCloture(stage) {
         <button type="button" class="btn btn-danger" id="btnAnnuler" ${stage.Statut_du_stage === 'Annulé' ? 'disabled' : ''}>Annuler le stage</button>
       </div>
     </div>
+    ${carteReponsesTemporaires(stage)}
   `;
 }
 
@@ -59,6 +88,18 @@ function bindCloture(stage) {
     if (!window.confirm('Rouvrir ce stage (statut → Brouillon) ?')) return;
     try { await updateRecord('BD_Stages2', stage.id, { Statut_du_stage: 'Brouillon' }); showFlash('Stage rouvert.', 'ok'); render(); }
     catch (err) { flashError('Erreur', err); }
+  });
+  const btnPurger = document.getElementById('btnPurger');
+  if (btnPurger) btnPurger.addEventListener('click', async () => {
+    const { champs, concernees } = reponsesTemporaires(stage);
+    const n = concernees.length;
+    if (!window.confirm(`Effacer ces réponses dans ${n} candidature${n > 1 ? 's' : ''} ? Elles ne seront plus consultables.`)) return;
+    try {
+      await DocFPGC.applyUserActions(concernees.map((c) => ['UpdateRecord', physTable('Candidats_du_stage'), c.id, champs]));
+      await loadTable('Candidats_du_stage');
+      showFlash(`Réponses effacées dans ${n} candidature${n > 1 ? 's' : ''}.`, 'ok');
+      render();
+    } catch (err) { flashError('Effacement impossible', err); }
   });
   document.getElementById('btnDupliquer').addEventListener('click', () => {
     openCreateStageModal();

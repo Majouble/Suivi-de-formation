@@ -20,3 +20,7 @@ ENQUÊTE, lien expiré : Lien invalide | Ce lien n'est plus valable ou ne corres
 CRÉATION — départements proposés : Ain, Loire, Rhône
 CRÉATION — stage écrit : {"Reference":"1001021027","Departement":"Loire","Statut":"Brouillon"}
 ENQUÊTE — moyennes : 4.5 NOTE GLOBALE /5 | 4.0 INTERVENANTS /5 | — CONTENU /5 | — LOGISTIQUE /5
+CLÔTURE — stage 1 : 1 candidature en contient encore. | bouton grisé
+CLÔTURE — stage 3 : 2 candidatures en contiennent encore. | bouton actif
+CLÔTURE — après effacement : Aucune candidature n'en contient plus. | bouton grisé
+CLÔTURE — candidatures : MARTIN (Stagiaire) ["06 12 34 56 78",true,326246400,"Accepte"] | BERNARD (Formé) ["",false,null,"Accepte"] | PETIT (Formé) ["",false,null,"Accepte"]

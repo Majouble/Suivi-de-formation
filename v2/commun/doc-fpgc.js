@@ -178,7 +178,8 @@
       const choisi = stage && stage[colonne] ? liste.find((f) => f.id === stage[colonne] && f.Publie) : null;
       const formulaire = choisi || liste.find((f) => f.Genre === genre && f.Publie);
       const publie = formulaire ? json(formulaire.Publie, null) : null;
-      if (publie && Array.isArray(publie.questions) && publie.questions.length) return publie.questions;
+      if (publie && Array.isArray(publie.questions) && publie.questions.length)
+        return genre === "Enquête" ? publie.questions : FormulairesDefaut.completer(publie.questions);
       return (genre === "Enquête" ? FormulairesDefaut.enquete : FormulairesDefaut.recrutement).map((q) => ({ ...q }));
     },
   };

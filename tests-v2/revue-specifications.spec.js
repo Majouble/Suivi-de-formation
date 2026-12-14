@@ -2,11 +2,12 @@
 // publiques sans erreur technique), création d'un stage avec son département (compte départemental), moyennes de
 // l'enquête sans les notes laissées vides, formules de dates d'un autre type, installation sans référentiel des
 // établissements ; éligibilité calculée par Grist sur tout l'historique (stage F2 à Dijon, candidats formés F1 à Lyon),
-// niveaux de formation réglés dans l'administration.
+// niveaux de formation réglés dans l'administration ; effacement, après la clôture, des réponses utiles au seul
+// déroulement du stage.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const { __C, ouvrir, docDe, lignes, colonnes, colonne, texte, prepare, vueVisiteur } = require("./outils-test");
-const { documentV17 } = require("./donnees/document-v17");
+const { documentV17, jour } = require("./donnees/document-v17");
 
 const CONFIG_PUBLIQUE = ["general", "pages", "roles", "schema"];
 const visiteur = (tables) => `window.__VISITEUR__=true;window.__VISIBLES__=${JSON.stringify(tables)};`;
@@ -38,6 +39,20 @@ function ajouterLigne(doc, table, champs) {
 function typer(doc, table, col, type) {
   const T = doc._grist_Tables, C = doc._grist_Tables_column, ref = T.id[T.tableId.indexOf(table)];
   C.type[C.colId.findIndex((c, k) => c === col && C.parentId[k] === ref)] = type;
+}
+
+// Nouvelle colonne de données (métadonnées et valeurs vides du faux Grist)
+function ajouterColonne(doc, table, col, type) {
+  const T = doc._grist_Tables, C = doc._grist_Tables_column;
+  C.id.push(Math.max(0, ...C.id) + 1);
+  C.parentId.push(T.id[T.tableId.indexOf(table)]);
+  C.colId.push(col);
+  C.type.push(type);
+  C.label.push(col);
+  C.isFormula.push(false);
+  C.formula.push("");
+  C.widgetOptions.push("");
+  doc.__data[table][col] = doc.__data[table].id.map(() => null);
 }
 
 (async () => {
@@ -171,6 +186,24 @@ function typer(doc, table, col, type) {
   });
   await page.waitForTimeout(400);
   console.log("ENQUÊTE — moyennes :", (await page.$$eval(".stat-tile", (t) => t.map((x) => x.innerText.replace(/\s+/g, " ")))).join(" | "));
+  await page.close();
+
+  // --- clôture : réponses utiles au seul déroulement du stage effacées, candidature et droit à l'image conservés ---
+  const logistique = JSON.parse(JSON.stringify(doc));
+  for (const [col, type] of [["Telephone_portable", "Text"], ["Besoin_hebergement", "Bool"], ["Date_de_naissance", "Date"], ["Droit_a_limage", "Choice"]])
+    ajouterColonne(logistique, "Candidats_du_stage", col, type);
+  for (const id of [1, 3, 4]) poser(logistique, "Candidats_du_stage", id, { Telephone_portable: "06 12 34 56 78", Besoin_hebergement: true, Date_de_naissance: jour("1980-05-04"), Droit_a_limage: "Accepte" });
+  page = await ouvrir(browser, "gestion-stages/index.html", logistique, { attente: 1500 });
+  for (const stageId of [1, 3]) {
+    await page.evaluate((id) => { state.route = "stage"; state.stageId = id; state.stageTab = "cloture"; render(); }, stageId);
+    await page.waitForTimeout(300);
+    console.log(`CLÔTURE — stage ${stageId} :`, await texte(page, "#purgeEtat"), "| bouton", (await page.$eval("#btnPurger", (b) => b.disabled)) ? "grisé" : "actif");
+  }
+  page.once("dialog", (d) => d.accept());
+  await page.click("#btnPurger");
+  await page.waitForTimeout(800);
+  console.log("CLÔTURE — après effacement :", await texte(page, "#purgeEtat"), "| bouton", (await page.$eval("#btnPurger", (b) => b.disabled)) ? "grisé" : "actif");
+  console.log("CLÔTURE — candidatures :", lignes(await docDe(page), "Candidats_du_stage").filter((c) => [1, 3, 4].includes(c.id)).map((c) => `${c.Nom} (${c.Statut}) ${JSON.stringify([c.Telephone_portable, c.Besoin_hebergement, c.Date_de_naissance, c.Droit_a_limage])}`).join(" | "));
   await page.close();
   await browser.close();
 })();
