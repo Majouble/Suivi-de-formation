@@ -9,8 +9,9 @@
 
 function renderSatisfaction(stage) {
   const enquetes = T('Enquete_de_satisfaction').filter((e) => e.Stage === stage.id);
+  // moyenne des notes données (1 à 5) : une question facultative laissée vide (0 ou vide dans Grist) ne compte pas
   const avg = (field) => {
-    const vals = enquetes.map((e) => Number(e[field])).filter((v) => !isNaN(v));
+    const vals = enquetes.map((e) => Number(e[field])).filter((v) => v >= 1 && v <= 5);
     return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
   };
   // 29e échange — détail par module (Satisfaction_modules) : rattaché à Enquete_de_satisfaction,

@@ -86,6 +86,9 @@
 
   const DocFPGC = {
     ignorees,
+    // Grist refuse en bloc une table quand aucune règle ne peut en accorder la lecture à ce visiteur (lien absent,
+    // expiré ou d'un autre type) : pour une page publique, cela veut dire « aucune ligne visible », pas une panne
+    refuseeParLesRegles: (erreur) => /access rules/i.test((erreur && erreur.message) || String(erreur || "")),
     get modele() {
       return m;
     },

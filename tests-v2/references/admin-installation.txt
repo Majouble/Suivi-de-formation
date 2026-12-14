@@ -94,7 +94,7 @@ CONFIG : [["general",{"tables":{},"joursLienApresStage":30,"lienDecharge":"https
 COLONNE BD_Stages2.Recrutement_valide : Bool formule
 # Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.
 aujourdhui = NOW(tz="Europe/Paris").date()
-fin = $Recrutement_jusqu_au
+fin = ($Recrutement_jusqu_au.date() if hasattr($Recrutement_jusqu_au, "date") else $Recrutement_jusqu_au)
 if not fin and $Date_de_debut_de_session:
   fin = ($Date_de_debut_de_session.date() if hasattr($Date_de_debut_de_session, "date") else $Date_de_debut_de_session)
 return bool($UUID) and $Statut_du_stage not in ('Clôturé', 'Annulé') and (not fin or aujourdhui <= fin)
@@ -110,7 +110,7 @@ if not $UUID_personnel or $Statut not in ("Stagiaire", "Formé"):
   return False
 if $Stage and $Stage.Statut_du_stage == 'Annulé':
   return False
-fin = $Lien_expire_le
+fin = ($Lien_expire_le.date() if hasattr($Lien_expire_le, "date") else $Lien_expire_le)
 if not fin and $Stage and $Stage.Date_de_fin_de_session:
   fin = DATEADD(($Stage.Date_de_fin_de_session.date() if hasattr($Stage.Date_de_fin_de_session, "date") else $Stage.Date_de_fin_de_session), days=30)
 return not fin or aujourdhui <= fin

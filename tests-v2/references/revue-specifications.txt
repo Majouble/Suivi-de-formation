@@ -1,0 +1,12 @@
+FORMULES (dates d'un autre type) — erreurs : aucune
+FORMULES (dates d'un autre type) : F1 Lyon décembre : 2026-2027, recrutement ouvert | F1 Dijon janvier : 2026-2027, recrutement ouvert | F1 Lyon mars 2026 : 2025-2026, recrutement fermé
+INSTALLATION SANS ÉTABLISSEMENTS : Echelon (Échelon), Departements (Départements (échelon départemental)), Actif | Créer la table Departements | Departements : 7 indicateurs non créés
+INSTALLATION SANS ÉTABLISSEMENTS — colonnes de Departements : Code, Nom, Academie
+ESPACE, candidature en attente (planning refusé) : Paul DURAND | F1 Lyon décembre — du jeudi <DATE> au samedi <DATE> | Votre candidature a bien été reçue. Elle est en cours d'examen par l'organisation du stage. | Gardez ce lien : une fois votre candidature retenue, il donnera accès à votre espace (planning, sous-groupe, émargement). | v<VERSION> (<DATE>)
+ESPACE, lien expiré : Lien plus valable | Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage.
+ESPACE, sans clé : Lien plus valable | Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage.
+RECRUTEMENT, lien expiré : Lien invalide | Ce lien n'est plus valable ou ne correspond à aucun formulaire ouvert. Merci de contacter l'organisation du stage pour obtenir un lien à jour.
+ENQUÊTE, lien expiré : Lien invalide | Ce lien n'est plus valable ou ne correspond à aucune enquête ouverte. Merci de contacter l'organisation du stage pour obtenir un lien à jour.
+CRÉATION — départements proposés : Ain, Loire, Rhône
+CRÉATION — stage écrit : {"Reference":"1001021027","Departement":"Loire","Statut":"Brouillon"}
+ENQUÊTE — moyennes : 4.5 NOTE GLOBALE /5 | 4.0 INTERVENANTS /5 | — CONTENU /5 | — LOGISTIQUE /5

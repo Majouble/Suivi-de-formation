@@ -22,19 +22,25 @@ const FPGC_LS_CLE = 'fpgc_espace_cle_memorisee';
 const FPGC_LS_NOM = 'fpgc_espace_nom_memorise';
 const FPGC_LS_PENDING = 'fpgc_espace_tentative_pendante';
 
-const TABLES = ['Candidats_du_stage', 'BD_Stages2', 'Planning_du_stage', 'Emargement_du_stage', 'Parametres_widget'];
-
-const TABLES_OPTIONNELLES = ['Intervenants_du_stage'];
+const TABLES = ['Candidats_du_stage', 'BD_Stages2', 'Parametres_widget'];
+// planning et émargement : refusés par les règles à un candidat dont la candidature n'est pas encore traitée
+const TABLES_OPTIONNELLES = ['Planning_du_stage', 'Emargement_du_stage', 'Intervenants_du_stage'];
 
 const DB = {};
 
 async function loadTable(tableId) {
   let data;
+  let refusee = false;
   try {
     data = await DocFPGC.fetchTable(tableId);
   } catch (err) {
-    const detail = (err && (err.message || String(err))) || 'erreur inconnue';
-    throw new Error('table ' + tableId + ' : ' + detail);
+    // table refusée par les règles d'accès (lien absent, expiré ou renouvelé) : aucune ligne visible
+    if (!DocFPGC.refuseeParLesRegles(err)) {
+      const detail = (err && (err.message || String(err))) || 'erreur inconnue';
+      throw new Error('table ' + tableId + ' : ' + detail);
+    }
+    data = { id: [] };
+    refusee = true;
   }
   const cols = Object.keys(data).filter((k) => k !== 'id');
   const rows = data.id.map((id, i) => {
@@ -42,7 +48,7 @@ async function loadTable(tableId) {
     cols.forEach((c) => { row[c] = data[c][i]; });
     return row;
   });
-  DB[tableId] = { rows, byId: new Map(rows.map((r) => [r.id, r])) };
+  DB[tableId] = { rows, byId: new Map(rows.map((r) => [r.id, r])), refusee };
   return DB[tableId];
 }
 
@@ -185,6 +191,9 @@ function resolveStagiaire() {
   if (cleMemorisee) {
     state.nomMemorise = lireNomMemorise();
     state.phase = 'reconnexion';
+  } else if (DB.Candidats_du_stage && DB.Candidats_du_stage.refusee) {
+    // aucune candidature lisible avec ce lien : lien incomplet, expiré ou renouvelé depuis
+    state.phase = 'lien_invalide';
   } else {
     state.phase = 'connexion';
   }
@@ -420,6 +429,7 @@ function render() {
   const main = document.getElementById('main');
   if (state.phase === 'chargement') { main.innerHTML = renderMessage('Chargement…', 'Merci de patienter.'); return; }
   if (state.phase === 'erreur_chargement') { main.innerHTML = renderMessage('Erreur de chargement', "Cette page n'a pas pu se charger. (Détail technique : " + state.erreurChargement + ')'); return; }
+  if (state.phase === 'lien_invalide') { main.innerHTML = renderMessage('Lien plus valable', "Ce lien personnel n'est pas ou plus valable : lien incomplet, stage terminé depuis plusieurs semaines, ou nouveau lien envoyé depuis. Utilisez le dernier lien reçu par mél ou contactez l'organisation du stage."); return; }
   if (state.phase === 'connexion') { main.innerHTML = renderConnexion(); bindConnexion(); return; }
   if (state.phase === 'reconnexion') { main.innerHTML = renderReconnexion(); bindReconnexion(); return; }
   if (state.phase === 'espace') { main.innerHTML = renderEspace(); bindEspace(); return; }

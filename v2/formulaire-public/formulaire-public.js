@@ -153,14 +153,15 @@ async function loadTable(tableId) {
   try {
     data = await DocFPGC.fetchTable(tableId);
   } catch (err) {
-    // Grist ne nomme pas la table en cause dans son message d'erreur (ex. "Blocked by table read
-    // access rules" est identique quelle que soit la table bloquée) — Promise.all ci-dessous ne le
-    // ferait pas non plus (il ne garde que la première erreur, sans dire de laquelle des TABLES elle
-    // vient). On préfixe donc nous-mêmes le nom de la table ici, seul endroit qui le connaît encore
-    // au moment de l'échec, pour que le message affiché à l'écran (voir boot()) permette de savoir
-    // laquelle des règles ACL (Reference / BD_Stages2 / Parametres_widget) regarder en premier.
-    const detail = (err && (err.message || String(err))) || 'erreur inconnue';
-    throw new Error('table ' + tableId + ' : ' + detail);
+    // table refusée par les règles d'accès (lien expiré ou incomplet) : aucune ligne visible, d'où le
+    // message « Lien invalide » de resolveStage() plutôt qu'une erreur technique
+    if (!DocFPGC.refuseeParLesRegles(err)) {
+      // Grist ne nomme pas la table en cause dans son message d'erreur : on préfixe son nom ici, seul
+      // endroit qui le connaît encore, pour savoir quelle règle regarder en premier (voir boot())
+      const detail = (err && (err.message || String(err))) || 'erreur inconnue';
+      throw new Error('table ' + tableId + ' : ' + detail);
+    }
+    data = { id: [] };
   }
   const cols = Object.keys(data).filter((k) => k !== 'id');
   const rows = data.id.map((id, i) => {
@@ -203,10 +204,6 @@ let baseUrlEspaceStagiaire = '';
 // la main. baseUrlEspaceStagiaire ci-dessus reste un repli pour un document configuré à l'ancienne.
 let baseUrlDocument = '';
 let pageIdEspaceStagiaire = '';
-// 61e échange — même principe, pour la page statique donnees-personnelles.html (mention
-// d'information RGPD complète), liée depuis le pied de page et depuis la mention courte affichée
-// au-dessus du bouton d'envoi (voir renderFormulaire/updateFooterLienDonnees ci-dessous).
-let pageIdDonneesPersonnelles = '';
 // 62e échange, tour suivant — pour le lien "Voir les candidats" du panneau staff (renderStaff), qui
 // ouvre gestion-stage-fpgc.js directement sur le bon stage. Voir consumeDeepLinkStage() dans
 // gestion-stage-fpgc.js pour le mécanisme de transmission (localStorage, pas l'URL — voir sa note).
@@ -218,7 +215,6 @@ function loadParametresWidgetIntoState() {
   baseUrlEspaceStagiaire = safeUrl(paramWidgetRaw('baseUrlEspaceStagiaire') || '');
   baseUrlDocument = paramWidgetRaw('baseUrlDocument') || '';
   pageIdEspaceStagiaire = paramWidgetRaw('pageIdEspaceStagiaire') || '';
-  pageIdDonneesPersonnelles = paramWidgetRaw('pageIdDonneesPersonnelles') || '';
   pageIdGestionStage = paramWidgetRaw('pageIdGestionStage') || '';
   updateFooterLienDonnees();
 }
@@ -243,10 +239,8 @@ function ecrireDeepLinkStage(stageId, tab) {
     page de gestion normalement, juste sans navigation automatique vers le bon stage */ }
 }
 
-// 61e échange — voir la note équivalente (et plus détaillée) dans gestion-stage-fpgc.js. Peuple le
-// lien « Données personnelles » du pied de page (hors de #main, voir formulaire-public.html : jamais
-// effacé par render()) ; désactivé avec une info-bulle tant que pageIdDonneesPersonnelles n'est pas
-// renseigné dans Parametres_widget.
+// 61e échange — peuple le lien « Données personnelles » du pied de page (hors de #main, voir
+// formulaire-public.html : jamais effacé par render()), vers la page statique de la mention complète.
 function updateFooterLienDonnees() {
   // Défensif (62e échange, tour suivant) : simple confort d'affichage, jamais sur le chemin critique
   // du chargement — un incident ici ne doit jamais interrompre loadParametresWidgetIntoState()/
@@ -273,12 +267,10 @@ function updateFooterLienDonnees() {
   }
 }
 
-// Même construction que pageUrlEspaceStagiaire() ci-dessous, sans URL complète de repli : ce réglage
-// est entièrement nouveau (voir la note sur pageIdDonneesPersonnelles ci-dessus).
+// Mention complète : page statique servie avec les widgets (elle ne lit rien du document), ouverte directement. Sa
+// page Grist est cachée au visiteur par les règles d'accès : l'adresse de la page ne porte pas la clé de son lien.
 function pageUrlDonneesPersonnelles() {
-  const doc = baseUrlDocument.trim().split('?')[0].split('#')[0].replace(/\/+$/, '');
-  const id = pageIdDonneesPersonnelles.trim();
-  return (doc && id) ? safeUrl(`${doc}/p/${id}`) : '';
+  try { return safeUrl(new URL('../donnees-personnelles/', location.href).href); } catch (err) { return ''; }
 }
 
 // 40e échange, tour suivant — même correctif que pageUrlFor dans gestion-stage-fpgc.js/
@@ -1070,8 +1062,10 @@ async function boot() {
     loadParametresWidgetIntoState();
     resolveStage();
     // v2 : questions du formulaire publié (table Formulaires), formulaire choisi pour le stage s'il y en a un
-    QUESTIONS_RECRUTEMENT = await DocFPGC.questions('Recrutement', state.stage || null);
-    CATEGORIES_QUESTIONS_RECRUTEMENT = [...new Set(QUESTIONS_RECRUTEMENT.map((q) => q.categorie))];
+    if (state.phase === 'formulaire') {
+      QUESTIONS_RECRUTEMENT = await DocFPGC.questions('Recrutement', state.stage);
+      CATEGORIES_QUESTIONS_RECRUTEMENT = [...new Set(QUESTIONS_RECRUTEMENT.map((q) => q.categorie))];
+    }
   } catch (err) {
     // Sans ce filet, une erreur ici (ex. fetchTable qui échoue à cause d'une règle ACL mal formée)
     // laissait la page bloquée sur "Chargement…" pour toujours, sans aucun indice — voir la note à

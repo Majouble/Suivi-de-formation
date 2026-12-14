@@ -108,16 +108,53 @@
     // des académies, départements et objectifs après ceux des établissements et des stages)
     const ORDRE_FIN = ["etablissements", "departements", "reference", "objectifs"];
     const familles = Object.keys(S.TABLES).filter((f) => !ORDRE_FIN.includes(f)).concat(ORDRE_FIN);
-    // une formule qui lit une table absente du document n'est pas proposée (elle serait en erreur)
-    const tablesPrevues = () => new Set([...Object.keys(meta), ...etapes.flatMap((e) => e.actions.filter((a) => a[0] === "AddRawTable" || a[0] === "AddTable").map((a) => a[1]))]);
+    // une formule qui lit une table absente du document n'est pas proposée (elle serait en erreur) ; une table dont la
+    // création n'est pas cochée d'office (document qui n'est pas neuf) ne compte pas comme prévue
+    const tablesPrevues = () =>
+      new Set([...Object.keys(meta), ...etapes.filter((e) => e.coche).flatMap((e) => e.actions.filter((a) => a[0] === "AddRawTable" || a[0] === "AddTable").map((a) => a[1]))]);
     const tablesLues = (formule) => Object.entries(noms).filter(([, nom]) => formule.includes(`${nom}.lookup`)).map(([, nom]) => nom);
+    // colonnes formules à ne pas créer (elles seraient en erreur) : celles qui lisent une table absente du document (ni
+    // prévue par une étape cochée), puis celles qui lisent une colonne ainsi écartée de la même table
+    function ecarterSansSource(candidates, famille) {
+      const prevues = tablesPrevues(),
+        formule = (c) => S.formuleDe(c.formule, ctx, famille),
+        raisons = new Map();
+      for (const c of candidates.filter((x) => x.formule)) {
+        const manquantes = tablesLues(formule(c)).filter((x) => !prevues.has(x));
+        if (manquantes.length) raisons.set(c.id, `table ${manquantes.join(", ")} absente`);
+      }
+      for (let change = true; change; ) {
+        change = false;
+        for (const c of candidates.filter((x) => x.formule && !raisons.has(x.id))) {
+          const lue = [...raisons.keys()].find((id) => new RegExp(`\\$${id}\\b`).test(formule(c)));
+          if (!lue) continue;
+          raisons.set(c.id, `lit ${lue}`);
+          change = true;
+        }
+      }
+      return { aCreer: candidates.filter((c) => !raisons.has(c.id)), sansSource: [...raisons].map(([id, r]) => `${id} (${r})`) };
+    }
+    const signalerSansSource = (nom, sansSource) => {
+      if (!sansSource.length) return;
+      ajouter({
+        id: `sans-source-${nom}`,
+        groupe: "À vérifier",
+        manuel: true,
+        coche: false,
+        titre: `${nom} : ${sansSource.length} indicateur${sansSource.length > 1 ? "s" : ""} non créé${sansSource.length > 1 ? "s" : ""}`,
+        detail: `${sansSource.join(" ; ")}. Ils seront proposés quand la table existera.`,
+      });
+    };
     for (const famille of familles) {
       const t = S.TABLES[famille];
       if (t.technique) continue;
       const nom = noms[famille],
         definitions = S.COLONNES[famille];
       if (!meta[nom] && t.creerAuto) {
-        // référentiel créé par le socle (sans page, comme les tables techniques), puis rempli (étape « Données »)
+        // référentiel créé par le socle (sans page, comme les tables techniques), puis rempli (étape « Données ») ;
+        // un indicateur qui lit une table absente n'est pas créé (il serait en erreur) : proposé quand elle existera
+        const { aCreer: lisibles, sansSource } = ecarterSansSource(definitions, famille);
+        signalerSansSource(nom, sansSource);
         tablesCreees.add(famille);
         ajouter({
           id: `table-${nom}`,
@@ -126,7 +163,7 @@
           detail: t.libelle,
           actions: [
             ["AddRawTable", nom],
-            ...definitions.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
+            ...lisibles.map((c) => ["AddColumn", nom, c.id, descriptionColonne(c, ctx, famille)]),
             ["RemoveColumn", nom, "A"],
             ["RemoveColumn", nom, "B"],
             ["RemoveColumn", nom, "C"],
@@ -148,24 +185,11 @@
         });
         continue;
       }
-      const prevues = tablesPrevues();
-      const sansSource = [];
-      const aCreer = definitions.filter((c) => {
-        if (!c.creer || assoc[famille][c.id].col) return false;
-        if (!c.formule) return true;
-        const manquantes = tablesLues(S.formuleDe(c.formule, ctx, famille)).filter((x) => !prevues.has(x));
-        if (manquantes.length) sansSource.push(`${c.id} (table ${manquantes.join(", ")} absente)`);
-        return !manquantes.length;
-      });
-      if (sansSource.length)
-        ajouter({
-          id: `sans-source-${nom}`,
-          groupe: "À vérifier",
-          manuel: true,
-          coche: false,
-          titre: `${nom} : ${sansSource.length} indicateur${sansSource.length > 1 ? "s" : ""} non créé${sansSource.length > 1 ? "s" : ""}`,
-          detail: `${sansSource.join(" ; ")}. Ils seront proposés quand la table existera.`,
-        });
+      const { aCreer, sansSource } = ecarterSansSource(
+        definitions.filter((c) => c.creer && !assoc[famille][c.id].col),
+        famille,
+      );
+      signalerSansSource(nom, sansSource);
       if (aCreer.length)
         ajouter({
           id: `cols-${nom}`,

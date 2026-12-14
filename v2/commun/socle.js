@@ -360,7 +360,8 @@
   // avant, la clé ne montre au candidat que sa propre candidature (règles d'accès), pas le stage ni ses camarades.
   // Grist recalcule NOW() environ toutes les heures.
   // Les colonnes DateTime:Europe/Paris rendent des dates à l'heure de Paris : .date() donne le jour calendaire ; une
-  // colonne de type Date (acceptée à la place) rend déjà un jour.
+  // colonne de type Date (acceptée à la place, et inversement) rend déjà un jour. Toute date d'une formule passe par
+  // jourParis : comparer un jour à une date et heure lève une erreur en Python.
   const jourParis = (expr) => `(${expr}.date() if hasattr(${expr}, "date") else ${expr})`;
   const enTete = 'aujourdhui = NOW(tz="Europe/Paris").date()';
   // Nombre de jours après la fin du stage : 0 est un choix (lien coupé le dernier jour) ; vide ou illisible : 30.
@@ -375,7 +376,7 @@
       [
         "# Lien de recrutement utilisable (lu par les règles d'accès). Socle FPGC v2.",
         enTete,
-        "fin = $Recrutement_jusqu_au",
+        `fin = ${jourParis("$Recrutement_jusqu_au")}`,
         "if not fin and $Date_de_debut_de_session:",
         `  fin = ${jourParis("$Date_de_debut_de_session")}`,
         "return bool($UUID) and $Statut_du_stage not in ('Clôturé', 'Annulé') and (not fin or aujourdhui <= fin)",
@@ -384,7 +385,7 @@
       [
         "# Lien d'enquête utilisable (lu par les règles d'accès). Socle FPGC v2.",
         enTete,
-        "fin = $Enquete_jusqu_au",
+        `fin = ${jourParis("$Enquete_jusqu_au")}`,
         "if not fin and $Date_de_fin_de_session:",
         `  fin = DATEADD(${jourParis("$Date_de_fin_de_session")}, days=${joursApresStage(general)})`,
         "return bool($Satisfaction_UUID) and $Statut_du_stage != 'Annulé' and (not fin or aujourdhui <= fin)",
@@ -397,7 +398,7 @@
         "  return False",
         "if $Stage and $Stage.Statut_du_stage == 'Annulé':",
         "  return False",
-        "fin = $Lien_expire_le",
+        `fin = ${jourParis("$Lien_expire_le")}`,
         "if not fin and $Stage and $Stage.Date_de_fin_de_session:",
         `  fin = DATEADD(${jourParis("$Stage.Date_de_fin_de_session")}, days=${joursApresStage(general)})`,
         "return not fin or aujourdhui <= fin",
@@ -457,7 +458,7 @@
       `# Année scolaire du début du stage (août à juillet), heure de Paris. ${MARQUE}.`,
       "if not $Date_de_debut_de_session:",
       "  return None",
-      "d = $Date_de_debut_de_session.date()",
+      `d = ${jourParis("$Date_de_debut_de_session")}`,
       'return "%d-%d" % ((d.year, d.year + 1) if d.month >= 8 else (d.year - 1, d.year))',
     ],
     Stagiaires_formes: (n) => [`# ${MARQUE}.`, `return len(${n.candidats}.lookupRecords(Stage=$id, Statut="Formé"))`],

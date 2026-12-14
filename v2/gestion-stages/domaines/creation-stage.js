@@ -8,6 +8,9 @@ function openCreateStageModal() {
   const academieOpts = academieRows().slice().sort((a, b) => a.Academie.localeCompare(b.Academie, 'fr'))
     .map((r) => `<option value="${r.id}" ${state.myAcademieId === r.id ? 'selected' : ''}>${escapeHtml(r.Academie)}</option>`).join('');
   const niveauOpts = niveauRows().map((r) => `<option value="${r.id}">${escapeHtml(r.Niveau_du_stage)}</option>`).join('');
+  // département : indispensable à un compte départemental (DSDEN), que les règles d'accès limitent à ses départements
+  const avecDepartement = DocFPGC.aColonne('BD_Stages2', 'Departement_de_formation');
+  const optionsDepartements = (academieId) => departementsDeLAcademie(academieId).map((d) => `<option value="${escapeHtml(d)}">`).join('');
   const modeleOpts = T('BD_Stages2').slice().sort((a, b) => (b.Date_de_debut_de_session || 0) - (a.Date_de_debut_de_session || 0))
     .map((s) => `<option value="${s.id}">${escapeHtml(s.Reference_de_stage)} — ${escapeHtml(s.Intitule || '')}</option>`).join('');
 
@@ -25,6 +28,7 @@ function openCreateStageModal() {
       <div class="field"><label for="csAcademie">Académie de formation</label><select id="csAcademie"><option value="">—</option>${academieOpts}</select></div>
       <div class="field"><label for="csLieu">Lieu</label><input type="text" id="csLieu"></div>
     </div>
+    ${avecDepartement ? `<div class="field"><label for="csDepartement">Département de formation</label><input type="text" id="csDepartement" list="csDepartements"><datalist id="csDepartements">${optionsDepartements(state.myAcademieId)}</datalist><p class="field-help">Obligatoire pour un compte départemental (DSDEN) : il ne peut créer et voir que les stages de ses départements.</p></div>` : ''}
     <div class="grid-2">
       <div class="field"><label for="csDebut">Date de début</label><input type="date" id="csDebut"></div>
       <div class="field"><label for="csFin">Date de fin</label><input type="date" id="csFin"></div>
@@ -64,7 +68,13 @@ function openCreateStageModal() {
     modal.querySelector('#csInternat').checked = !!src.Internat;
     const admin = T('Administration_et_logistique').find((a) => a.Reference_de_stage === modeleId);
     modal.querySelector('#csLieu').value = admin ? (admin.Lieu || '') : '';
+    if (avecDepartement) {
+      modal.querySelector('#csDepartement').value = src.Departement_de_formation || '';
+      listeDepartements.innerHTML = optionsDepartements(matchedAcademieModele ? matchedAcademieModele.id : 0);
+    }
   });
+  const listeDepartements = modal.querySelector('#csDepartements');
+  if (listeDepartements) modal.querySelector('#csAcademie').addEventListener('change', (e) => { listeDepartements.innerHTML = optionsDepartements(Number(e.target.value || 0)); });
   modal.querySelector('#csCancel').addEventListener('click', closeModal);
   modal.querySelector('#csSubmit').addEventListener('click', async () => {
     const intitule = modal.querySelector('#csIntitule').value.trim();
@@ -77,6 +87,7 @@ function openCreateStageModal() {
     const description = modal.querySelector('#csDescription').value.trim();
     const internat = modal.querySelector('#csInternat').checked;
     const modeleId = Number(modal.querySelector('#csModele').value || 0);
+    const departement = avecDepartement ? modal.querySelector('#csDepartement').value.trim() : '';
 
     if (!intitule || !niveauId || !academieId || !debut || !fin) {
       showFlash('Merci de renseigner au minimum intitulé, niveau, académie et dates.', 'error');
@@ -98,6 +109,7 @@ function openCreateStageModal() {
         Intitule: intitule,
         Niveau_du_stage: niveauId,
         Academie_de_formation: academieId,
+        ...(avecDepartement ? { Departement_de_formation: departement || null } : {}),
         Date_de_debut_de_session: debutEpoch,
         Date_de_fin_de_session: finEpoch,
         Effectif_theorique: effectif || null,
@@ -111,7 +123,9 @@ function openCreateStageModal() {
       showFlash('Stage créé : ' + reference, 'ok');
       openStage(newId);
     } catch (err) {
-      flashError('Erreur à la création du stage', err);
+      // création refusée par les règles d'accès : le plus souvent un compte départemental sans département de formation
+      const refus = DocFPGC.refuseeParLesRegles(err) && avecDepartement && !departement;
+      flashError(refus ? 'Création refusée : indiquez le département de formation (compte départemental)' : 'Erreur à la création du stage', err);
       submitBtn.disabled = false;
     }
   });

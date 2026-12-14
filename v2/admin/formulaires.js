@@ -205,7 +205,7 @@
       e.target.disabled = true;
       try {
         await enregistrer();
-        const vides = brouillon.questions.filter((q) => q.type !== "Lien" && q.type !== "EtablissementUAI" && !q.colonneCible);
+        const vides = brouillon.questions.filter((q) => (q.type === "EtablissementUAI" ? !(q.colonneCibleNom && q.colonneCibleUai) : q.type !== "Lien" && !q.colonneCible));
         if (vides.length) throw new Error(`question sans colonne : ${vides.map((q) => q.libelle).join(", ")}`);
         // structure relue juste avant : avec celle de l'ouverture de l'éditeur, une seconde publication recréait les
         // colonnes créées par la première (Grist les renomme alors Question_12… au lieu de refuser)
