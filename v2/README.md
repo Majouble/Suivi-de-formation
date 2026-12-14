@@ -25,7 +25,7 @@ Chaque widget est un widget Grist « Personnalisé » (Custom), adresse ci-dessu
 4. « Créer la page protégée » : la page « ⚙ Administration » est liée à la table `Administration`, réservée aux propriétaires. L'ouvrir, puis supprimer la page d'origine.
 5. Onglet **Pages** : « Créer les pages absentes et retenir les numéros ».
 6. Onglet **Accès** : lire les vérifications, puis « Appliquer les règles ». Les règles en place sont sauvegardées (`Config › acces`) et restaurables ; les règles d'avant le socle sont gardées à part, une fois pour toutes (« Restaurer les règles d'avant le socle »). Ensuite, l'installation, la publication d'un formulaire et le changement des noms ou des associations réappliquent d'eux-mêmes les règles posées par le socle ; à l'ouverture, l'administration signale des règles qui ne correspondent plus.
-7. Recette en navigation privée (document de projet `acces.md`, §6), plus : un lien expiré n'ouvre plus rien ; un compte d'échelon « Départemental » ne voit que les stages de ses départements ; un compte du personnel qui n'est pas propriétaire ouvre la gestion des stages et le tableau de bord.
+7. Recette en navigation privée (document de projet `acces.md`, §6), plus : un lien expiré, sans clé ou d'un autre type n'ouvre plus rien et le dit (« Lien plus valable », « Lien invalide ») ; un candidat sans décision voit l'état de sa candidature ; un compte d'échelon « Départemental » ne voit que les stages de ses départements et crée un stage en indiquant son département ; un compte du personnel qui n'est pas propriétaire ouvre la gestion des stages et le tableau de bord ; la colonne `Eligibilite` des candidatures donne le verdict attendu pour un candidat formé dans une autre académie.
 8. Onglet **Sécurité** : fiche imprimable pour le RSSI (principe des liens à clé, ce que permet chaque lien, durées, état des règles, anomalies relevées, limites connues, vérifications à faire à la main).
 
 ## Mise en production
@@ -82,11 +82,12 @@ Les fichiers marqués (PRISME) sont des copies de PRISME 2.63.0-alpha.1 (dépôt
 |---|---|---|
 | `Config` (Cle, Valeur JSON, Modifie_le) | Réglages de tous les modules | Installation |
 | `Administration` | Table vide qui porte la page d'administration | Installation |
-| `Formulaires` (Nom, Genre, Table, Brouillon, Publie…) | Formulaires de recrutement et d'enquête | Installation |
+| `Formulaires` (Nom, Genre, Table, Brouillon, Publie…) | Formulaires de recrutement et d'enquête (une question de recrutement cochée « Effacée après le stage » s'efface depuis l'onglet Clôture de la gestion des stages) | Installation |
 
 | Clé de Config | Contenu |
 |---|---|
 | `general` | Noms des tables (s'ils diffèrent du v17), validité des liens après le stage (jours), lien de décharge |
+| `formation` | Niveaux de formation (code à deux chiffres dans la référence d'un stage, niveau prérequis) et seuil d'assiduité de la mention « Formé » ; lus par la formule `Candidats_du_stage.Eligibilite`, mise à jour à l'enregistrement |
 | `roles` | Associations colonne attendue → colonne du document, choisies à la main |
 | `pages` | Numéro de chaque page des widgets (liens calculés, accueil) |
 | `acces` | Sauvegarde des règles avant la dernière application, sauvegarde d'origine (règles d'avant le socle, jamais écrasée), choix des tables annexes |

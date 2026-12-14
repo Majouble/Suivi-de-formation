@@ -371,9 +371,9 @@ function renderEspace() {
   const planningHtml = parJour.size
     ? [...parJour.entries()].map(([jour, creneaux]) => `
         <p class="section-sub" style="margin-top:14px;"><strong>${escapeHtml(fmtDateFr(jour))}</strong></p>
-        <div class="table-scroll"><table class="data-table">
+        <div class="table-scroll"><table class="data-table empilable">
           <thead><tr><th>Horaire</th><th>Titre</th><th>Formateur / intervenant</th><th>Modalité</th></tr></thead>
-          <tbody>${creneaux.map((c) => `<tr><td>${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td>${escapeHtml(c.Titre || '')}${!candidat.Sous_groupe && c.Sous_groupe ? ' <span class="field-help" style="display:inline;">(sous-groupe ' + escapeHtml(c.Sous_groupe) + ')</span>' : ''}</td><td>${nomIntervenant(c)}</td><td>${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
+          <tbody>${creneaux.map((c) => `<tr><td data-label="Horaire">${escapeHtml(c.Heure_de_debut || '')}${c.Duree ? ' (' + escapeHtml(c.Duree) + ' min)' : ''}</td><td data-label="Titre">${escapeHtml(c.Titre || '')}${!candidat.Sous_groupe && c.Sous_groupe ? ' <span class="field-help" style="display:inline;">(sous-groupe ' + escapeHtml(c.Sous_groupe) + ')</span>' : ''}</td><td data-label="Formateur / intervenant">${nomIntervenant(c)}</td><td data-label="Modalité">${escapeHtml(c.Modalite || '')}</td></tr>`).join('')}</tbody>
         </table></div>`).join('')
     : '<p class="field-help">Le planning de ce stage n\'est pas encore publié.</p>';
 

@@ -50,3 +50,26 @@ Nouvelles fonctions :
 - Administration, onglet Sécurité : fiche imprimable pour le RSSI (principe, ce que permet chaque lien, durées, état des règles, anomalies : clés courtes ou en double, liens sans échéance, liens personnels prolongés de plus d'un an).
 
 Tests : scénario `revue-securite` (copie de structure du personnel, gestion des stages et tableau de bord ouverts par un compte non propriétaire, validité des liens personnels par `formules.py`, candidat sans décision, stagiaire et camarades masqués, publipostage, liste d'attente, fiche Sécurité) ; journaux de référence mis à jour pour les changements voulus.
+
+## 2.0.0-alpha.3 (14/12/2026) — revue du 14/12, spécifications réinterrogées
+
+Branche `claude/project-thread-i13i01`, issue de `v2-revue-ameliorations` : revue de code du 14/12/2026 et spécifications confrontées à PRISME, MAESTRO et à la gestion de projet (rapport dans le projet).
+
+Corrections :
+- Règles d'accès : une clé de lien vide ne donne plus accès à la première ligne dont la colonne de clé est vide (chaque condition exige d'abord la clé du lien).
+- Pages publiques : un lien refusé par les règles (expiré, sans clé, d'un autre type) n'affiche plus d'erreur technique, mais « Lien plus valable » (espace stagiaire) ou « Lien invalide » (recrutement, enquête) ; un candidat sans décision voit l'état de sa candidature même quand le planning et l'émargement lui sont refusés ; questions lues seulement quand le formulaire s'affiche ; lien « Données personnelles » vers la page d'information.
+- Gestion des stages : création d'un stage avec son département de formation (départements de l'académie proposés), sans quoi un compte départemental ne pouvait pas créer de stage.
+- Formules : échéances du recrutement, de l'enquête et du lien personnel, année scolaire, calculées au jour de Paris, que la colonne soit de type Date ou Date et heure.
+- Résultats de l'enquête : moyennes sur les seules notes de 1 à 5 (une note facultative laissée vide ne compte plus pour 0).
+- Formulaires : publication refusée tant qu'une question « Établissement (UAI) » n'a pas ses deux colonnes.
+- Installation : le nombre de tables prévues ne compte que les étapes cochées ; une formule qui lit une table absente, ou une colonne qui ne sera pas créée, n'est pas proposée et le plan le signale.
+
+Nouvelles fonctions :
+- Éligibilité calculée par Grist sur tout l'annuaire et tout l'historique des candidatures : colonne formule `Candidats_du_stage.Eligibilite` (sans prérequis, prérequis suivi, déjà formé à ce niveau, inconnu de l'annuaire, prérequis non trouvé), affichée dans la liste des candidatures et reprise par le verdict de la gestion des stages, qui ne voyait que les candidatures de son périmètre.
+- Administration, onglet Configuration : niveaux de formation (code à deux chiffres de la référence de stage, niveau prérequis) et seuil d'assiduité de la mention « Formé », dans `Config › formation` ; la formule d'éligibilité suit à l'enregistrement.
+- Réponses utiles au seul déroulement du stage (naissance, téléphone, logistique, tailles) : case « Effacée après le stage » dans l'éditeur des formulaires de recrutement (formulaires publiés avant : questions du socle cochées d'office) ; onglet Clôture de la gestion des stages : nombre de candidatures qui en contiennent encore et bouton « Effacer ces réponses », une fois le stage clôturé ou annulé.
+- Espace stagiaire sur téléphone : planning lu créneau par créneau, sans défilement horizontal.
+
+Tests : scénario `revue-specifications` ; le faux Grist bloque désormais vraiment les tables refusées à un visiteur (drapeaux `__VISITEUR__` et `__VISIBLES__` lus à chaque lecture) ; journaux de référence mis à jour pour les changements voulus.
+
+Limite connue : les formules du socle et les règles d'accès nomment les colonnes par leur nom canonique (celui du v17) ; une colonne associée à la main sous un autre nom n'y est pas traduite.
